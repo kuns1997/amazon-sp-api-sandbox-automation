@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<!--
+  Seller Dashboard -- a deliberately small operator console over the SP-API sandbox.
+
+  Why this exists: SP-API is a REST API with no user interface, and Seller Central
+  cannot be automated (login wall, bot detection, and Amazon's terms). So rather than
+  pretend to drive Amazon's UI, this renders the *same committed fixtures* the API
+  scenarios assert against. A UI test that fails here means the rendering layer
+  disagrees with the API contract the rest of the suite pins down -- which is a real
+  class of bug, and the one a Page Object Model is actually for.
+
+  Everything is same-origin against LocalUiServer, so there is no CORS handling to get
+  wrong and no network call leaves the machine.
+
+  data-test-* attributes are the locator surface. They exist so page objects never
+  depend on CSS classes or DOM position, both of which change for cosmetic reasons.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Seller Dashboard - SP-API Sandbox</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0; padding: 2rem; background: #f7f7f8; color: #1a1a1a;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
+    .sub { color: #666; font-size: 0.85rem; margin-bottom: 1.5rem; }
+    .bar { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    button {
+      font: inherit; padding: 0.45rem 0.9rem; border: 1px solid #c9c9cf;
+      background: #fff; border-radius: 6px; cursor: pointer;
+    }
+    button:hover { background: #efeff2; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #e6e6ea; }
+    th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #666; }
+    .status { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.78rem; }
+    .status-Unshipped { background: #fdeeda; color: #8a4b00; }
+    .status-Shipped { background: #ddf3e4; color: #14603a; }
+    .channel { font-size: 0.78rem; color: #555; }
+    #error {
+      background: #fdecec; border: 1px solid #f3b7b7; color: #8a1c1c;
+      padding: 0.85rem 1rem; border-radius: 6px; margin-bottom: 1rem;
+    }
+    #empty { color: #666; padding: 1.5rem 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <h1 data-test="page-title">Seller Dashboard</h1>
+  <p class="sub">Amazon SP-API <strong>sandbox</strong> &mdash; canned fixtures, no live seller data.</p>
+
+  <div class="bar">
+    <button data-test="load-orders" type="button">Load orders</button>
+    <button data-test="load-inventory" type="button">Load inventory</button>
+    <button data-test="simulate-failure" type="button">Simulate API failure</button>
+  </div>
+
+  <div id="error" data-test="error-banner" role="alert" hidden></div>
+  <div id="empty" data-test="empty-state" hidden>No orders in this window.</div>
+
+  <table data-test="orders-table" hidden>
+    <thead>
+      <tr>
+        <th>Order</th><th>Status</th><th>Fulfilment</th><th>Total</th><th>Unshipped</th>
+      </tr>
+    </thead>
+    <tbody data-test="orders-body"></tbody>
+  </table>
+
+  <table data-test="inventory-table" hidden>
+    <thead>
+      <tr>
+        <th>Seller SKU</th><th>ASIN</th><th>Fulfillable</th><th>Total</th>
+      </tr>
+    </thead>
+    <tbody data-test="inventory-body"></tbody>
+  </table>
+
+  <p data-test="row-count" class="sub"></p>
+
+<script>
+  const $ = (sel) => document.querySelector(`[data-test="${sel}"]`);
+
+  function resetView() {
+    $("error-banner").hidden = true;
+    $("empty-state").hidden = true;
+    $("orders-table").hidden = true;
+    $("inventory-table").hidden = true;
+    $("orders-body").innerHTML = "";
+    $("inventory-body").innerHTML = "";
+    $("row-count").textContent = "";
+  }
+
+  function showError(message) {
+    const banner = $("error-banner");
+    banner.textContent = message;
+    banner.hidden = false;
+  }
+
+  function cell(text) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    return td;
+  }
+
+  // Reads the SP-API error envelope, {"errors":[{"code","message"}]}, and falls back
+  // to the status line when the body is not one. A dashboard that renders "undefined"
+  // for an unexpected error shape is worse than one that renders the status code.
+  async function describeFailure(response) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const body = await response.json();
+      const first = body && Array.isArray(body.errors) ? body.errors[0] : null;
+      if (first && first.code) {
+        detail = `${first.code}: ${first.message || "no message supplied"}`;
+      }
+    } catch (ignored) {
+      // Body was not JSON; the status line is all we have and is better than nothing.
+    }
+    return detail;
+  }
+
+  async function loadOrders(path) {
+    resetView();
+    try {
+      const response = await fetch(path);
+      if (!response.ok) {
+        showError(`Could not load orders. ${await describeFailure(response)}`);
+        return;
+      }
+      const orders = (await response.json()).payload.Orders || [];
+
+      if (orders.length === 0) {
+        $("empty-state").hidden = false;
+        $("row-count").textContent = "0 orders";
+        return;
+      }
+
+      const body = $("orders-body");
+      for (const order of orders) {
+        const row = document.createElement("tr");
+        row.setAttribute("data-test", "order-row");
+        row.setAttribute("data-order-id", order.AmazonOrderId);
+
+        row.appendChild(cell(order.AmazonOrderId));
+
+        const status = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = `status status-${order.OrderStatus}`;
+        pill.setAttribute("data-test", "order-status");
+        pill.textContent = order.OrderStatus;
+        status.appendChild(pill);
+        row.appendChild(status);
+
+        const channel = document.createElement("td");
+        channel.className = "channel";
+        channel.setAttribute("data-test", "order-channel");
+        channel.textContent = order.FulfillmentChannel || "-";
+        row.appendChild(channel);
+
+        const total = order.OrderTotal
+          ? `${order.OrderTotal.Amount} ${order.OrderTotal.CurrencyCode}`
+          : "-";
+        row.appendChild(cell(total));
+        row.appendChild(cell(String(order.NumberOfItemsUnshipped ?? 0)));
+
+        body.appendChild(row);
+      }
+
+      $("orders-table").hidden = false;
+      $("row-count").textContent = `${orders.length} order${orders.length === 1 ? "" : "s"}`;
+    } catch (networkFailure) {
+      showError(`Could not load orders. ${networkFailure.message}`);
+    }
+  }
+
+  async function loadInventory() {
+    resetView();
+    try {
+      const response = await fetch("/fba/inventory/v1/summaries");
+      if (!response.ok) {
+        showError(`Could not load inventory. ${await describeFailure(response)}`);
+        return;
+      }
+      const rows = (await response.json()).payload.inventorySummaries || [];
+      const body = $("inventory-body");
+
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        tr.setAttribute("data-test", "inventory-row");
+        tr.setAttribute("data-seller-sku", row.sellerSku);
+        tr.appendChild(cell(row.sellerSku));
+        tr.appendChild(cell(row.asin));
+        tr.appendChild(cell(String(row.inventoryDetails?.fulfillableQuantity ?? 0)));
+        tr.appendChild(cell(String(row.totalQuantity ?? 0)));
+        body.appendChild(tr);
+      }
+
+      $("inventory-table").hidden = false;
+      $("row-count").textContent = `${rows.length} SKU${rows.length === 1 ? "" : "s"}`;
+    } catch (networkFailure) {
+      showError(`Could not load inventory. ${networkFailure.message}`);
+    }
+  }
+
+  $("load-orders").addEventListener("click", () => loadOrders("/orders/v0/orders"));
+  $("load-inventory").addEventListener("click", () => loadInventory());
+  $("simulate-failure").addEventListener("click", () => loadOrders("/orders/v0/orders?fail=429"));
+</script>
+
+</body>
+</html>

@@ -46,6 +46,8 @@ public final class ConfigManager {
     public static final String LOG_HTTP = "SP_API_LOG_HTTP";
     public static final String TEST_ASIN = "SP_API_TEST_ASIN";
     public static final String TEST_SKU = "SP_API_TEST_SKU";
+    public static final String UI_HEADLESS = "SP_API_UI_HEADLESS";
+    public static final String UI_WAIT_TIMEOUT_MS = "SP_API_UI_WAIT_TIMEOUT_MS";
 
     private static final String DEFAULTS_RESOURCE = "config/sandbox.properties";
 
@@ -230,6 +232,28 @@ public final class ConfigManager {
     /** Seller SKU used by inventory scenarios. */
     public String testSku() {
         return orElse(TEST_SKU, "SANDBOX-SKU-001");
+    }
+
+    /**
+     * Whether the browser runs without a visible window.
+     *
+     * <p>Defaults to true because CI has no display, and a default that only works on a
+     * developer's laptop is a default that breaks the first time it matters. Set
+     * {@code SP_API_UI_HEADLESS=false} to watch a run locally.
+     */
+    public boolean uiHeadless() {
+        return booleanValue(UI_HEADLESS, true);
+    }
+
+    /**
+     * How long an explicit wait will keep looking for an element before failing.
+     *
+     * <p>Configurable because the right value differs by an order of magnitude between
+     * a developer's machine and a contended CI runner, and the usual response to a
+     * timeout on CI — adding a sleep — is how suites become slow and still flaky.
+     */
+    public long uiWaitTimeoutMs() {
+        return longValue(UI_WAIT_TIMEOUT_MS, 10_000L);
     }
 
     /**

@@ -47,8 +47,16 @@ class FeatureFileTest {
     private static final Set<String> STEP_KEYWORDS =
             Set.of("Given", "When", "Then", "And", "But", "*");
 
-    /** Tags that mark a scenario's execution environment. Every scenario needs one. */
-    private static final Set<String> EXECUTION_TAGS = Set.of("@sandbox", "@wiremock");
+    /**
+     * Tags that mark a scenario's execution environment. Every scenario needs one.
+     *
+     * <ul>
+     *   <li>{@code @sandbox} — talks to Amazon; skips cleanly without credentials.</li>
+     *   <li>{@code @wiremock} — hermetic, against a local stub of SP-API.</li>
+     *   <li>{@code @ui} — hermetic, drives a browser against the local dashboard.</li>
+     * </ul>
+     */
+    private static final Set<String> EXECUTION_TAGS = Set.of("@sandbox", "@wiremock", "@ui");
 
     // ---- The checks -------------------------------------------------------
 
@@ -115,7 +123,7 @@ class FeatureFileTest {
         });
 
         assertTrue(untagged.isEmpty(),
-                "These scenarios carry neither @sandbox nor @wiremock, so on a machine "
+                "These scenarios carry none of " + EXECUTION_TAGS + ", so on a machine "
                         + "with no credentials they fail rather than skip:"
                         + System.lineSeparator() + String.join(System.lineSeparator(), untagged));
     }
