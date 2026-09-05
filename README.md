@@ -1,6 +1,6 @@
 # amazon-sp-api-sandbox-automation
 
-API test automation for the **Amazon Selling Partner API (SP-API) sandbox** — built with Java 17, REST Assured, Cucumber BDD, JUnit 5, Allure, Jackson and JSON Schema validation, running in GitHub Actions.
+Test automation for the **Amazon Selling Partner API (SP-API) sandbox** — Java 17, REST Assured, Cucumber BDD, JUnit 5, Selenium, WireMock, Allure, and JSON Schema validation, running in GitHub Actions.
 
 This suite goes past happy-path CRUD. It covers the things that actually break integrations with a large commerce API: OAuth token lifecycle, malformed credentials, cursor pagination, fulfilment-state divergence, throttling, and retry-with-backoff under upstream failure.
 
@@ -12,7 +12,7 @@ This project talks **exclusively** to the SP-API sandbox.
 
 - No production Amazon endpoint is ever called.
 - No orders are placed, and no real customer or seller data is used.
-- `ConfigManager` **rejects any base URL whose host does not begin with `sandbox.`** — a stray production hostname fails fast at startup instead of reaching the live API.
+- `ConfigManager` **rejects any base URL whose host does not begin with `sandbox.`** (loopback is allowed, for the local stub and dashboard) — a stray production hostname fails fast at startup instead of reaching the live API.
 - All sandbox responses are canned fixtures served by Amazon, not real records.
 
 Credentials live in environment variables only. `.env` is gitignored; `.env.example` contains placeholders and nothing else.
@@ -28,7 +28,8 @@ Credentials live in environment variables only. `.env` is gitignored; `.env.exam
 | HTTP client | REST Assured 5.4.0 |
 | BDD | Cucumber 7.15.0 (JUnit Platform engine + PicoContainer DI) |
 | Test engine | JUnit 5 (Jupiter 5.10.2) |
-| Reporting | Allure 2.25.0 |
+| Browser | Selenium 4.25.0 (Chrome, headless by default) |
+| Reporting | Allure 2.25.0 + Cucumber HTML/JSON |
 | JSON | Jackson 2.16.2 |
 | Schema validation | `io.rest-assured:json-schema-validator` |
 | Failure injection | WireMock 3.5.4 |
@@ -39,7 +40,8 @@ Credentials live in environment variables only. `.env` is gitignored; `.env.exam
 ## Prerequisites
 
 - **A JDK 17 or newer.** No Maven install needed — `./mvnw` bootstraps it on first run.
-- **SP-API sandbox credentials are optional.** Scenarios tagged `@live` skip with a clear message when credentials are absent, so a fresh clone runs green immediately.
+- **Google Chrome**, for the `@ui` scenarios. Selenium 4.6+ resolves a matching driver itself; there is no driver binary to install or commit.
+- **SP-API sandbox credentials are optional.** Scenarios tagged `@sandbox` skip with a clear message when credentials are absent, so a fresh clone runs green immediately.
 
 To get credentials you need a registered Amazon developer profile and a self-authorised SP-API application (Seller Central → Apps & Services → Develop apps). That approval is a process on Amazon's side, not something this repo can shortcut.
 
@@ -50,7 +52,6 @@ To get credentials you need a registered Amazon developer profile and a self-aut
 ```bash
 git clone <this-repo>
 cd amazon-sp-api-sandbox-automation
-
 cp .env.example .env      # then fill in your own sandbox values
 ```
 
@@ -72,28 +73,44 @@ set -a && . ./.env && set +a
 
 ```bash
 ./mvnw test                                              # everything runnable
+./mvnw test -Dcucumber.filter.tags="not @sandbox"        # offline only, no credentials
 ./mvnw test -Dcucumber.filter.tags="@auth"               # one area
-./mvnw test -Dcucumber.filter.tags="@negative"           # negative paths only
 ./mvnw test -Dcucumber.filter.tags="@orders and @negative"
-./mvnw test -Dcucumber.filter.tags="not @live"           # offline only, no credentials
+./mvnw test -Dcucumber.filter.tags="@ui"                 # browser scenarios only
 ```
 
 On Windows `cmd`/PowerShell use `mvnw.cmd` instead of `./mvnw`.
 
+To watch the browser scenarios rather than run them headless:
+
+```bash
+./mvnw test -Dcucumber.filter.tags="@ui" -DSP_API_UI_HEADLESS=false
+```
+
 ### Tags
+
+Every scenario declares **one execution-environment tag**, and `FeatureFileTest` fails the build if any scenario does not. An untagged scenario neither skips cleanly without credentials nor gets a stub, so on a fresh clone it fails with a configuration error that reads exactly like a genuine regression.
+
+| Tag | Meaning |
+|---|---|
+| `@sandbox` | Talks to the real SP-API sandbox. **Skips**, not fails, without credentials |
+| `@wiremock` | Hermetic, against a local WireMock stub of SP-API |
+| `@ui` | Hermetic, drives Chrome against the local dashboard on loopback |
+
+Area tags, used for filtering:
 
 | Tag | Covers |
 |---|---|
 | `@auth` | LWA access-token generation and token lifecycle |
 | `@catalog` | Catalog item search and lookup |
 | `@inventory` | FBA inventory summaries |
-| `@orders` | Order retrieval and `NextToken` pagination |
-| `@shipments` | Shipment / fulfilment-status validation |
-| `@rate_limit` | `x-amzn-RateLimit-Limit` header handling and 429 classification |
-| `@retry` | Exponential backoff, jitter, max-retry exhaustion |
-| `@negative` | Invalid / missing / expired tokens, bad params, error-body shape |
-| `@live` | Requires real sandbox credentials; skips cleanly without them |
-| `@wip` | Excluded from the default run |
+| `@orders` / `@pagination` | Order retrieval and `NextToken` pagination |
+| `@shipments` | Fulfilment-status validation |
+| `@rate_limit` | `x-amzn-RateLimit-Limit` handling and 429 classification |
+| `@retry` | Exponential backoff, retry-after precedence, attempt exhaustion |
+| `@negative` | Invalid / missing / expired credentials, bad params, error-body shape |
+| `@boundary` | Empty result sets and other edge cases |
+| `@wip` | Excluded from the default run — and `FeatureFileTest` fails if any scenario carries it |
 
 ### Reports
 
@@ -102,6 +119,10 @@ On Windows `cmd`/PowerShell use `mvnw.cmd` instead of `./mvnw`.
 ./mvnw allure:serve      # opens the Allure report in a browser
 ```
 
+Cucumber's own HTML and JSON reports land in `target/cucumber-reports/`.
+
+Failed scenarios attach evidence automatically: the redacted response body, headers and Amazon `x-amzn-RequestId` for API scenarios, and a **screenshot plus the rendered DOM** for `@ui` scenarios. Access tokens are redacted everywhere, including in failure messages — REST Assured's `enableLoggingOfRequestAndResponseIfValidationFails()` is deliberately **not** used, because it dumps live credentials into CI logs.
+
 ---
 
 ## Project structure
@@ -109,20 +130,27 @@ On Windows `cmd`/PowerShell use `mvnw.cmd` instead of `./mvnw`.
 ```
 src/test/java/com/portfolio/spapi/
 ├── config/       ConfigManager, Region        — env-var config + sandbox-host guard
-├── auth/         LwaClient, AccessToken, TokenCache
-├── clients/      SpApiClient, OrdersClient, CatalogClient, InventoryClient
-├── resilience/   RetryPolicy, RetryableExecutor
+├── auth/         LwaClient, LwaCredentials, AccessToken, TokenCache
+├── clients/      SpApiClient, OrdersClient, CatalogClient, InventoryClient, SellersClient
+├── session/      SellerSession               — log in / log out through the token cache
+├── resilience/   RetryPolicy, RetryableExecutor, RetryAttempt
 ├── ratelimit/    RateLimitHeader
-├── wiremock/     WireMockLifecycle           — deterministic 429 / 5xx injection
+├── wiremock/     WireMockLifecycle, SpApiStubs — deterministic 429 / 5xx / 404 injection
+├── ui/           LocalUiServer, BrowserSession — local dashboard + shared Chrome
+├── pages/        BasePage, SellerDashboardPage — Page Object Model
 ├── context/      TestContext                 — per-scenario state (PicoContainer)
-├── hooks/        Hooks                       — token bootstrap, stub lifecycle, Allure
-├── support/      SchemaValidator, Json
-├── stepdefs/     Auth, Catalog, Inventory, Orders, Shipment, RateLimit, Retry, Error
+├── hooks/        Hooks, UiHooks              — token bootstrap, stubs, Allure evidence
+├── support/      SchemaValidator, Json, Fixtures, Redact
+├── features/     FeatureFileTest             — feature-file hygiene checks
+├── stepdefs/     Auth, Sellers, Orders, Catalog, Inventory, Fulfilment,
+│                 RateLimit, Retry, Error, Response, Dashboard, + stub steps
 └── runners/      RunCucumberTest             — JUnit 5 @Suite
 
 src/test/resources/
 ├── features/     one .feature per capability, tagged as above
 ├── schemas/      JSON Schemas asserted against every response body
+├── fixtures/     canned bodies, served by the stubs and the dashboard
+├── ui/           dashboard.html              — the local Seller Dashboard
 └── config/       non-secret defaults only
 ```
 
@@ -142,41 +170,61 @@ model files.
 | `GET /orders/v0/orders` | same + that `NextToken` echoed back | final page, no `NextToken` |
 | `GET /orders/v0/orders` | `CreatedAfter=TEST_CASE_400` | `400` / `InvalidInput` |
 | `GET /orders/v0/orders/{id}` | `TEST_CASE_200` | `Unshipped` / `MFN` / `EasyShipShipmentStatus=PendingPickUp` |
-| `GET /orders/v0/orders/{id}` | `TEST_CASE_IBA_200` | `Shipped` / `AFN` / `EUR` |
+| `GET /orders/v0/orders/{id}` | `TEST_CASE_IBA_200` | `Shipped` / `AFN` |
 | `GET /orders/v0/orders/{id}` | `TEST_CASE_400` | `400` / `InvalidInput` |
 | `GET /catalog/2022-04-01/items` | `keywords=samsung,tv` + `marketplaceIds=ATVPDKIKX0DER` + 9 `includedData` values | 1 result, ASIN `B07N4M94X4` |
-| `GET /catalog/2022-04-01/items` | same but `marketplaceIds=""` | `400`, "missing or invalid parameters" |
+| `GET /catalog/2022-04-01/items` | same but `marketplaceIds` omitted | `400`, invalid input |
 
 Two consequences worth knowing before you read the tests:
 
-- **FBA Inventory is a _dynamic_ sandbox** (`"x-amzn-api-sandbox": {"dynamic": {}}`), not static. There is no seeded data, so `inventorySummaries` can legitimately come back **empty**. Inventory tests therefore assert schema and structure — never specific quantities.
+- **FBA Inventory is a _dynamic_ sandbox** (`"x-amzn-api-sandbox": {"dynamic": {}}`), not static. There is no seeded data, so `inventorySummaries` can legitimately come back **empty**. `@sandbox` inventory scenarios therefore assert schema and structure — never a specific quantity. Quantities are asserted against WireMock, where the data is fixed.
 - **Fulfilment-status coverage rides on Orders.** `TEST_CASE_200` (MFN / Unshipped) versus `TEST_CASE_IBA_200` (AFN / Shipped) yields two genuinely different fulfilment states without needing a second API.
 
 ---
 
 ## Requirement coverage
 
-| # | Requirement | Where | Tag |
+| # | Requirement | Feature file | Tag |
 |---|---|---|---|
-| 1 | LWA OAuth access-token generation | `LwaClient`, `auth_token.feature` | `@auth` |
-| 2 | Invalid / missing / expired token handling | `auth_negative.feature` | `@auth @negative` |
-| 3 | Catalog item lookup | `catalog_items.feature` | `@catalog` |
+| 1 | LWA OAuth access-token generation | `seller_authentication.feature` | `@auth` |
+| 2 | Invalid / missing / expired token handling | `seller_authentication.feature` | `@auth @negative` |
+| 3 | Catalog item search and lookup | `catalog_items.feature` | `@catalog` |
 | 4 | Inventory retrieval | `inventory_summaries.feature` | `@inventory` |
 | 5 | Order retrieval with pagination | `orders_pagination.feature` | `@orders` |
-| 6 | Shipment / fulfilment-status validation | `fulfilment_status.feature` | `@shipments` |
+| 6 | Fulfilment-status validation | `fulfilment_status.feature` | `@shipments` |
 | 7 | Rate-limit response handling | `rate_limit.feature` | `@rate_limit` |
 | 8 | Retry with exponential backoff | `retry_backoff.feature` | `@retry` |
-| 9 | JSON schema validation | `SchemaValidator` + `schemas/` | all |
-| 10 | Error-response validation | `ErrorSteps`, `error-response.schema.json` | `@negative` |
+| 9 | Browser coverage of the operator view | `seller_dashboard.feature` | `@ui` |
+| 10 | JSON schema validation | `SchemaValidator` + `schemas/` | all |
+| 11 | Error-response validation | `ErrorSteps` + `sp-api-error.schema.json` | `@negative` |
 
 ### Why WireMock is here
 
-The sandbox will not return `429` on demand, so requirements 7 and 8 cannot be
-proven against it deterministically. Throttling and backoff are verified against
-WireMock scenario stubs (`429`-then-`200`, and repeated `503` to exhaust retries),
-while header parsing is asserted against real sandbox responses. Live-API tests
-and failure-injection tests are tagged separately so a sandbox hiccup can never
-mask a genuine retry-logic regression.
+The sandbox will not return `429` on demand, and it cannot be told to fail exactly
+twice and then succeed. Requirements 7 and 8 therefore cannot be proven against it
+deterministically — waiting for a real throttle is a flaky test wearing an integration
+test's clothes. Throttling and backoff are verified against WireMock scenario stubs,
+while header parsing is asserted against real sandbox responses. Live-API tests and
+failure-injection tests are tagged separately so a sandbox hiccup can never mask a
+genuine retry-logic regression.
+
+### Why the browser tests drive a local dashboard
+
+SP-API is a REST API with no user interface of its own, and Seller Central cannot be
+automated: it sits behind a login wall with bot detection, and driving it would be
+against Amazon's terms. So `@ui` scenarios drive a small **Seller Dashboard**
+(`src/test/resources/ui/dashboard.html`) served on loopback, which renders the *same
+committed fixtures* the API scenarios assert against.
+
+That is scaffolding, and worth naming as such. What it demonstrates is real — a Page
+Object Model with no locator outside the page class, explicit waits rather than sleeps,
+screenshot-and-DOM evidence on failure, and a rendering layer pinned to the same
+fixtures as the API tests, so a contract change breaks both together. What it is not is
+a test of anything Amazon ships.
+
+The scenarios cover the gap between "the API returned the right JSON" and "the operator
+saw the right thing": per-row field mapping, the empty-result state, and whether an API
+failure surfaces as a named error or as a blank page.
 
 ---
 
@@ -184,19 +232,49 @@ mask a genuine retry-logic regression.
 
 `.github/workflows/ci.yml` runs on push and pull request:
 
-- **offline job** — everything tagged `not @live`. No secrets, always runs, including on forks.
-- **live-sandbox job** — `@live` scenarios, using repository secrets for the LWA credentials. Skips cleanly when the secrets are not configured.
+- **offline job** — everything tagged `not @sandbox`: unit tests, `@wiremock` and `@ui`. No secrets, so it also runs on forked pull requests.
+- **live-sandbox job** — `@sandbox` scenarios, using repository secrets. Skips with an explicit note in the job summary when the secrets are not configured, rather than failing or passing silently.
 
-Allure results are uploaded as a build artifact from both jobs.
+Allure results are uploaded as a build artifact from both jobs; Cucumber reports
+(including UI failure screenshots) are uploaded when the offline job fails.
 
 Configure these repository secrets to enable the live job:
 `SP_API_LWA_CLIENT_ID`, `SP_API_LWA_CLIENT_SECRET`, `SP_API_LWA_REFRESH_TOKEN`.
 
 ---
 
+## Feature-file hygiene, enforced
+
+`FeatureFileTest` runs as an ordinary JUnit test and fails the build on:
+
+- two scenarios sharing a name;
+- two scenarios with an identical sequence of steps — the check that catches a copied
+  scenario someone renamed;
+- a scenario with no execution-environment tag;
+- a scenario with no `Then` step, which passes as long as nothing throws;
+- any scenario parked behind `@wip`.
+
+Enforcing this in a test rather than in review means it stays true. A reviewer notices a
+duplicate on the day it is added; a test notices it on the day it is added and every day
+after.
+
+---
+
+## Known gaps
+
+Stated rather than quietly omitted:
+
+- `InventoryClient.getSummariesWithoutGranularity()` is written but not yet asserted
+  against. It is the "missing required parameter" case, and the dynamic FBA sandbox's
+  exact response has not been confirmed against live credentials — an assertion guessed
+  at here would be worse than none.
+- `@ui` scenarios share one Chrome instance across the run, with cookies and storage
+  cleared between scenarios. That is a deliberate speed trade-off documented in
+  `BrowserSession`; it would need revisiting if the dashboard ever grows a server-side
+  session.
+
 ## Future improvements
 
 - Circuit-breaker coverage: stop calling an upstream entirely after N consecutive failures instead of retrying forever.
 - Contract-drift detection by diffing live sandbox responses against the committed schemas in CI.
-- Grantless (`client_credentials`) token flow for the Notifications API.
 - Extend fulfilment coverage to Shipping API v2 once its sandbox cases are confirmed.
