@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Catalog Items 2022-04-01 searchCatalogItems response",
+  "description": "Note that this API returns its payload at the top level, unlike Orders and Sellers which nest it under 'payload'. That inconsistency between SP-API versions is a real source of parsing bugs, so the schema pins it.",
+  "type": "object",
+  "required": ["numberOfResults", "items"],
+  "properties": {
+    "numberOfResults": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pagination": {
+      "type": "object",
+      "properties": {
+        "nextToken": {
+          "type": "string"
+        },
+        "previousToken": {
+          "type": "string"
+        }
+      }
+    },
+    "refinements": {
+      "type": "object"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asin"],
+        "properties": {
+          "asin": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{10}$"
+          },
+          "attributes": {
+            "type": "object"
+          },
+          "identifiers": {
+            "type": "array"
+          },
+          "images": {
+            "type": "array"
+          },
+          "productTypes": {
+            "type": "array"
+          },
+          "salesRanks": {
+            "type": "array"
+          },
+          "summaries": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  }
+}

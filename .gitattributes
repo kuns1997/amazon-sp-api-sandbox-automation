@@ -1,0 +1,22 @@
+# Normalise line endings so the repo behaves identically on Windows and Linux CI.
+* text=auto eol=lf
+
+# Shell scripts MUST stay LF. A CRLF mvnw fails on ubuntu-latest with
+# "bad interpreter: /bin/sh^M", which looks like a broken runner rather than
+# a line-ending problem and costs an afternoon to diagnose.
+*.sh        text eol=lf
+mvnw        text eol=lf
+
+# Windows-only scripts stay CRLF.
+*.cmd       text eol=crlf
+*.bat       text eol=crlf
+mvnw.cmd    text eol=crlf
+
+# Feature files are read by Cucumber on both platforms; keep them LF.
+*.feature   text eol=lf
+
+# Binary — never touch.
+*.jar       binary
+*.png       binary
+*.jpg       binary
+*.p12       binary

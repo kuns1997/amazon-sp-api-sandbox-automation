@@ -1,0 +1,45 @@
+{
+  "payload": {
+    "granularity": {
+      "granularityType": "Marketplace",
+      "granularityId": "ATVPDKIKX0DER"
+    },
+    "inventorySummaries": [
+      {
+        "asin": "B07N4M94X4",
+        "fnSku": "X001ABCDEF",
+        "sellerSku": "SANDBOX-SKU-001",
+        "condition": "NewItem",
+        "inventoryDetails": {
+          "fulfillableQuantity": 12,
+          "inboundWorkingQuantity": 0,
+          "inboundShippedQuantity": 4,
+          "inboundReceivingQuantity": 0,
+          "reservedQuantity": {
+            "totalReservedQuantity": 2,
+            "pendingCustomerOrderQuantity": 2,
+            "pendingTransshipmentQuantity": 0,
+            "fcProcessingQuantity": 0
+          },
+          "researchingQuantity": {
+            "totalResearchingQuantity": 0,
+            "researchingQuantityBreakdown": []
+          },
+          "unfulfillableQuantity": {
+            "totalUnfulfillableQuantity": 1,
+            "customerDamagedQuantity": 1,
+            "warehouseDamagedQuantity": 0,
+            "distributorDamagedQuantity": 0,
+            "carrierDamagedQuantity": 0,
+            "defectiveQuantity": 0,
+            "expiredQuantity": 0
+          }
+        },
+        "lastUpdatedTime": "2026-08-20T12:00:00Z",
+        "productName": "Samsung 43-inch Class 4K UHD Smart TV",
+        "totalQuantity": 19
+      }
+    ]
+  },
+  "pagination": {}
+}

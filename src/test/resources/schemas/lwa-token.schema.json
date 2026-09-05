@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Login with Amazon token response",
+  "description": "Successful LWA response for the refresh_token and client_credentials grants.",
+  "type": "object",
+  "required": [
+    "access_token",
+    "token_type",
+    "expires_in"
+  ],
+  "properties": {
+    "access_token": {
+      "description": "Short-lived credential sent as the x-amz-access-token header.",
+      "type": "string",
+      "minLength": 1
+    },
+    "token_type": {
+      "type": "string",
+      "enum": [
+        "bearer",
+        "Bearer"
+      ]
+    },
+    "expires_in": {
+      "description": "Lifetime in seconds. LWA issues one-hour tokens.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "refresh_token": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}

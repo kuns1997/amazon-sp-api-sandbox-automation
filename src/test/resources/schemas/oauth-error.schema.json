@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "OAuth 2.0 error response",
+  "description": "Error body returned by the LWA token endpoint. Shape is fixed by RFC 6749 section 5.2, which is why the error code can be constrained to an enum rather than just asserted non-empty.",
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "type": "string",
+      "enum": [
+        "invalid_request",
+        "invalid_client",
+        "invalid_grant",
+        "unauthorized_client",
+        "unsupported_grant_type",
+        "invalid_scope"
+      ]
+    },
+    "error_description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "error_uri": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,18 @@
+{
+  "payload": [
+    {
+      "marketplace": {
+        "id": "ATVPDKIKX0DER",
+        "name": "Amazon.com",
+        "countryCode": "US",
+        "defaultCurrencyCode": "USD",
+        "defaultLanguageCode": "en_US",
+        "domainName": "www.amazon.com"
+      },
+      "participation": {
+        "isParticipating": true,
+        "hasSuspendedListings": false
+      }
+    }
+  ]
+}

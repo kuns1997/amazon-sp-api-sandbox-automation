@@ -1,0 +1,60 @@
+{
+  "payload": {
+    "Orders": [
+      {
+        "AmazonOrderId": "TEST-ORDER-1001",
+        "PurchaseDate": "2026-08-01T10:15:30Z",
+        "LastUpdateDate": "2026-08-02T08:00:00Z",
+        "OrderStatus": "Unshipped",
+        "FulfillmentChannel": "MFN",
+        "SalesChannel": "Amazon.com",
+        "ShipServiceLevel": "Std US D2D Dom",
+        "OrderTotal": {
+          "CurrencyCode": "USD",
+          "Amount": "42.50"
+        },
+        "NumberOfItemsShipped": 0,
+        "NumberOfItemsUnshipped": 2,
+        "PaymentMethod": "Other",
+        "MarketplaceId": "ATVPDKIKX0DER",
+        "ShipmentServiceLevelCategory": "Standard",
+        "OrderType": "StandardOrder",
+        "EarliestShipDate": "2026-08-03T00:00:00Z",
+        "LatestShipDate": "2026-08-05T00:00:00Z",
+        "IsBusinessOrder": false,
+        "IsPrime": false,
+        "IsGlobalExpressEnabled": false,
+        "IsPremiumOrder": false,
+        "IsReplacementOrder": false,
+        "EasyShipShipmentStatus": "PendingPickUp"
+      },
+      {
+        "AmazonOrderId": "TEST-ORDER-1002",
+        "PurchaseDate": "2026-08-01T14:02:11Z",
+        "LastUpdateDate": "2026-08-03T09:30:00Z",
+        "OrderStatus": "Shipped",
+        "FulfillmentChannel": "AFN",
+        "SalesChannel": "Amazon.com",
+        "ShipServiceLevel": "SecondDay",
+        "OrderTotal": {
+          "CurrencyCode": "USD",
+          "Amount": "119.99"
+        },
+        "NumberOfItemsShipped": 1,
+        "NumberOfItemsUnshipped": 0,
+        "PaymentMethod": "Other",
+        "MarketplaceId": "ATVPDKIKX0DER",
+        "ShipmentServiceLevelCategory": "SecondDay",
+        "OrderType": "StandardOrder",
+        "EarliestShipDate": "2026-08-02T00:00:00Z",
+        "LatestShipDate": "2026-08-04T00:00:00Z",
+        "IsBusinessOrder": false,
+        "IsPrime": true,
+        "IsGlobalExpressEnabled": false,
+        "IsPremiumOrder": false,
+        "IsReplacementOrder": false
+      }
+    ],
+    "CreatedBefore": "2026-08-20T00:00:00Z"
+  }
+}

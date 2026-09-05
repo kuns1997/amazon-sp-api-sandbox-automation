@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Sellers v1 getMarketplaceParticipations response",
+  "description": "Step 2 of the seller flow: proof that the credential is bound to at least one marketplace. The participation flags are what decide whether any later call can succeed, so they are required rather than optional.",
+  "type": "object",
+  "required": ["payload"],
+  "properties": {
+    "payload": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["marketplace", "participation"],
+        "properties": {
+          "marketplace": {
+            "type": "object",
+            "required": ["id", "countryCode", "defaultCurrencyCode"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "countryCode": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "defaultCurrencyCode": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "defaultLanguageCode": {
+                "type": "string"
+              },
+              "domainName": {
+                "type": "string"
+              }
+            }
+          },
+          "participation": {
+            "type": "object",
+            "required": ["isParticipating", "hasSuspendedListings"],
+            "properties": {
+              "isParticipating": {
+                "type": "boolean"
+              },
+              "hasSuspendedListings": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

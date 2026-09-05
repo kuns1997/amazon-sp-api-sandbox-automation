@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "FBA Inventory v1 getInventorySummaries response",
+  "description": "The FBA Inventory sandbox is dynamic, not static, so 'inventorySummaries' may legitimately be an empty array. minItems is deliberately absent: requiring at least one summary would make this suite fail for an account with no FBA stock, which is not a defect. Quantity assertions belong to the WireMock scenarios, where the data is fixed.",
+  "type": "object",
+  "required": ["payload"],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": ["inventorySummaries"],
+      "properties": {
+        "granularity": {
+          "type": "object",
+          "properties": {
+            "granularityType": {
+              "type": "string",
+              "enum": ["Marketplace"]
+            },
+            "granularityId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "inventorySummaries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asin": {
+                "type": "string"
+              },
+              "fnSku": {
+                "type": "string"
+              },
+              "sellerSku": {
+                "type": "string"
+              },
+              "condition": {
+                "type": "string"
+              },
+              "productName": {
+                "type": "string"
+              },
+              "lastUpdatedTime": {
+                "type": "string"
+              },
+              "totalQuantity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "inventoryDetails": {
+                "type": "object",
+                "properties": {
+                  "fulfillableQuantity": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "inboundWorkingQuantity": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "inboundShippedQuantity": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "inboundReceivingQuantity": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "reservedQuantity": {
+                    "type": "object",
+                    "properties": {
+                      "totalReservedQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "pendingCustomerOrderQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "pendingTransshipmentQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "fcProcessingQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "researchingQuantity": {
+                    "type": "object",
+                    "properties": {
+                      "totalResearchingQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "researchingQuantityBreakdown": {
+                        "type": "array"
+                      }
+                    }
+                  },
+                  "unfulfillableQuantity": {
+                    "type": "object",
+                    "properties": {
+                      "totalUnfulfillableQuantity": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "properties": {
+        "nextToken": {
+          "type": "string"
+        }
+      }
+    },
+    "errors": {
+      "type": "array"
+    }
+  }
+}

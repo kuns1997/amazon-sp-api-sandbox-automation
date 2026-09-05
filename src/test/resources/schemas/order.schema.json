@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Orders v0 getOrder response",
+  "description": "Step 6 of the seller flow: a single order, used to assert fulfilment status. The enums are the load-bearing part — FulfillmentChannel decides whether the seller or Amazon ships, and a new value appearing there changes how a real integration behaves, so it should fail the build rather than pass silently.",
+  "type": "object",
+  "required": ["payload"],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": ["AmazonOrderId", "PurchaseDate", "OrderStatus"],
+      "properties": {
+        "AmazonOrderId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SellerOrderId": {
+          "type": "string"
+        },
+        "PurchaseDate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LastUpdateDate": {
+          "type": "string"
+        },
+        "OrderStatus": {
+          "type": "string",
+          "enum": [
+            "PendingAvailability",
+            "Pending",
+            "Unshipped",
+            "PartiallyShipped",
+            "Shipped",
+            "InvoiceUnconfirmed",
+            "Canceled",
+            "Unfulfillable"
+          ]
+        },
+        "FulfillmentChannel": {
+          "type": "string",
+          "enum": ["MFN", "AFN"]
+        },
+        "SalesChannel": {
+          "type": "string"
+        },
+        "ShipServiceLevel": {
+          "type": "string"
+        },
+        "OrderTotal": {
+          "type": "object",
+          "properties": {
+            "CurrencyCode": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "Amount": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "NumberOfItemsShipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NumberOfItemsUnshipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "PaymentMethod": {
+          "type": "string"
+        },
+        "MarketplaceId": {
+          "type": "string"
+        },
+        "ShipmentServiceLevelCategory": {
+          "type": "string"
+        },
+        "OrderType": {
+          "type": "string"
+        },
+        "EarliestShipDate": {
+          "type": "string"
+        },
+        "LatestShipDate": {
+          "type": "string"
+        },
+        "IsBusinessOrder": {
+          "type": "boolean"
+        },
+        "IsPrime": {
+          "type": "boolean"
+        },
+        "IsGlobalExpressEnabled": {
+          "type": "boolean"
+        },
+        "IsPremiumOrder": {
+          "type": "boolean"
+        },
+        "IsReplacementOrder": {
+          "type": "boolean"
+        },
+        "EasyShipShipmentStatus": {
+          "type": "string",
+          "enum": [
+            "PendingSchedule",
+            "PendingPickUp",
+            "PendingDropOff",
+            "LabelCanceled",
+            "PickedUp",
+            "DroppedOff",
+            "AtOriginFC",
+            "AtDestinationFC",
+            "Delivered",
+            "Rejected",
+            "Undeliverable",
+            "ReturningToSeller",
+            "ReturnedToSeller",
+            "Lost",
+            "OutForDelivery",
+            "Damaged"
+          ]
+        }
+      }
+    }
+  }
+}

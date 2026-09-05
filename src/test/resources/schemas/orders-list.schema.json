@@ -1,0 +1,157 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Orders v0 getOrders response",
+  "description": "Step 5 of the seller flow. NextToken is optional by design — its presence is what distinguishes a middle page from the last one, so requiring it would make the final page look like a contract break. The pagination scenarios assert on its presence and absence explicitly instead.",
+  "type": "object",
+  "required": ["payload"],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": ["Orders"],
+      "properties": {
+        "Orders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/order"
+          }
+        },
+        "NextToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "CreatedBefore": {
+          "type": "string"
+        },
+        "LastUpdatedBefore": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "order": {
+      "type": "object",
+      "required": ["AmazonOrderId", "PurchaseDate", "OrderStatus"],
+      "properties": {
+        "AmazonOrderId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SellerOrderId": {
+          "type": "string"
+        },
+        "PurchaseDate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LastUpdateDate": {
+          "type": "string"
+        },
+        "OrderStatus": {
+          "type": "string",
+          "enum": [
+            "PendingAvailability",
+            "Pending",
+            "Unshipped",
+            "PartiallyShipped",
+            "Shipped",
+            "InvoiceUnconfirmed",
+            "Canceled",
+            "Unfulfillable"
+          ]
+        },
+        "FulfillmentChannel": {
+          "type": "string",
+          "enum": ["MFN", "AFN"]
+        },
+        "SalesChannel": {
+          "type": "string"
+        },
+        "ShipServiceLevel": {
+          "type": "string"
+        },
+        "OrderTotal": {
+          "type": "object",
+          "properties": {
+            "CurrencyCode": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "Amount": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "NumberOfItemsShipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NumberOfItemsUnshipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "PaymentMethod": {
+          "type": "string"
+        },
+        "MarketplaceId": {
+          "type": "string"
+        },
+        "ShipmentServiceLevelCategory": {
+          "type": "string"
+        },
+        "OrderType": {
+          "type": "string"
+        },
+        "EarliestShipDate": {
+          "type": "string"
+        },
+        "LatestShipDate": {
+          "type": "string"
+        },
+        "EarliestDeliveryDate": {
+          "type": "string"
+        },
+        "LatestDeliveryDate": {
+          "type": "string"
+        },
+        "IsBusinessOrder": {
+          "type": "boolean"
+        },
+        "IsPrime": {
+          "type": "boolean"
+        },
+        "IsGlobalExpressEnabled": {
+          "type": "boolean"
+        },
+        "IsPremiumOrder": {
+          "type": "boolean"
+        },
+        "IsReplacementOrder": {
+          "type": "boolean"
+        },
+        "EasyShipShipmentStatus": {
+          "type": "string",
+          "enum": [
+            "PendingSchedule",
+            "PendingPickUp",
+            "PendingDropOff",
+            "LabelCanceled",
+            "PickedUp",
+            "DroppedOff",
+            "AtOriginFC",
+            "AtDestinationFC",
+            "Delivered",
+            "Rejected",
+            "Undeliverable",
+            "ReturningToSeller",
+            "ReturnedToSeller",
+            "Lost",
+            "OutForDelivery",
+            "Damaged"
+          ]
+        }
+      }
+    }
+  }
+}

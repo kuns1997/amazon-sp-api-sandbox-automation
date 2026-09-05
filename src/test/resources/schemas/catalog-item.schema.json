@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Catalog Items 2022-04-01 getCatalogItem response",
+  "description": "A single item, returned at the top level rather than under 'payload'. Only the ASIN is required: which of the includedData blocks come back depends on what the caller asked for and on what Amazon holds for that item, so requiring 'summaries' here would produce failures that are not defects.",
+  "type": "object",
+  "required": ["asin"],
+  "properties": {
+    "asin": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{10}$"
+    },
+    "attributes": {
+      "type": "object"
+    },
+    "dimensions": {
+      "type": "array"
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["marketplaceId", "identifiers"],
+        "properties": {
+          "marketplaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["identifierType", "identifier"],
+              "properties": {
+                "identifierType": {
+                  "type": "string"
+                },
+                "identifier": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["marketplaceId", "images"],
+        "properties": {
+          "marketplaceId": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["variant", "link"],
+              "properties": {
+                "variant": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "width": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "productTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["marketplaceId", "productType"],
+        "properties": {
+          "marketplaceId": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "relationships": {
+      "type": "array"
+    },
+    "salesRanks": {
+      "type": "array"
+    },
+    "summaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["marketplaceId"],
+        "properties": {
+          "marketplaceId": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "modelNumber": {
+            "type": "string"
+          },
+          "itemClassification": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "vendorDetails": {
+      "type": "array"
+    }
+  }
+}
