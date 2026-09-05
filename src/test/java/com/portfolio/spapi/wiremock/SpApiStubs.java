@@ -343,6 +343,73 @@ public final class SpApiStubs {
                 .willReturn(ok(Fixtures.load("orders-first-page.json"))));
     }
 
+    /**
+     * Two-page sequence that also enforces Amazon's parameter-resend rule.
+     *
+     * <p>The sandbox cannot be asked to reject a dropped {@code MarketplaceIds}, so this
+     * stub encodes the documented rule instead: {@code NextToken} must be accompanied by
+     * the original filter parameters, and a token nobody issued is refused.
+     *
+     * <p>Priorities are set explicitly rather than relying on WireMock's
+     * last-stub-wins default. Four overlapping matchers with implicit precedence is a
+     * stub that works until someone reorders the registrations, and then fails in a way
+     * that looks like a client bug.
+     *
+     * <table>
+     *   <caption>Match order</caption>
+     *   <tr><th>Priority</th><th>Request</th><th>Response</th></tr>
+     *   <tr><td>1</td><td>no MarketplaceIds</td><td>400 InvalidInput</td></tr>
+     *   <tr><td>2</td><td>the issued NextToken, params resent</td><td>final page</td></tr>
+     *   <tr><td>3</td><td>any other NextToken</td><td>400 InvalidInput</td></tr>
+     *   <tr><td>4</td><td>no NextToken</td><td>first page</td></tr>
+     * </table>
+     */
+    public static void paginatedOrdersEnforcingResend(WireMockServer server, String path,
+                                                      String nextToken, String marketplaceId) {
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(1)
+                .withQueryParam("MarketplaceIds", absent())
+                .willReturn(errorResponse(400, ERROR_400)));
+
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(2)
+                .withQueryParam("MarketplaceIds", equalTo(marketplaceId))
+                .withQueryParam("NextToken", equalTo(nextToken))
+                .willReturn(ok(Fixtures.load("orders-final-page.json"))));
+
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(3)
+                .withQueryParam("NextToken", matching(".+"))
+                .willReturn(errorResponse(400, ERROR_400)));
+
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(4)
+                .withQueryParam("MarketplaceIds", equalTo(marketplaceId))
+                .withQueryParam("NextToken", absent())
+                .willReturn(ok(Fixtures.load("orders-first-page.json"))));
+    }
+
+    /**
+     * A well-formed page holding no orders.
+     *
+     * <p>An empty result is a normal answer — a seller with no orders in the window —
+     * and must not be mistaken for a failure. Clients that treat "no rows" as an error
+     * are a recurring source of false alarms, so the case is asserted rather than
+     * assumed.
+     */
+    public static void ordersEmpty(WireMockServer server, String path) {
+        server.stubFor(get(urlPathEqualTo(path))
+                .willReturn(ok(Fixtures.load("orders-empty-page.json"))));
+    }
+
+    private static ResponseDefinitionBuilder errorResponse(int status, String body) {
+        return aResponse()
+                .withStatus(status)
+                .withHeader("Content-Type", JSON)
+                .withHeader(REQUEST_ID, STUB_REQUEST_ID)
+                .withBody(body);
+    }
+
     private static ResponseDefinitionBuilder ok(String body) {
         return aResponse()
                 .withStatus(200)

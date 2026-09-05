@@ -1,5 +1,6 @@
 package com.portfolio.spapi.stepdefs;
 
+import com.portfolio.spapi.auth.AccessToken;
 import com.portfolio.spapi.auth.LwaClient;
 import com.portfolio.spapi.auth.LwaCredentials;
 import com.portfolio.spapi.config.ConfigManager;
@@ -66,6 +67,24 @@ public class LwaStubSteps {
     @Given("the seller is authenticated against the stubbed LWA endpoint")
     public void theSellerIsAuthenticatedAgainstTheStub() {
         session.logIn();
+    }
+
+    /**
+     * Puts an obviously-fake but structurally valid token straight into the context.
+     *
+     * <p>For scenarios whose subject is an SP-API endpoint rather than authentication
+     * itself. Stubbing LWA as well would mean two stubs and an extra round trip to set
+     * up a precondition none of those scenarios assert on — and it would make a
+     * pagination failure look, at a glance, like an auth failure.
+     *
+     * <p>The token still goes through {@link TestContext#setAccessToken}, so the client
+     * sends a real {@code x-amz-access-token} header and the credential-enforcement
+     * stubs behave exactly as they would against a live token.
+     */
+    @Given("the seller holds a stubbed access token")
+    public void theSellerHoldsAStubbedAccessToken() {
+        context.setAccessToken(AccessToken.issuedNow(
+                "Atza|STUB-NOT-A-REAL-ACCESS-TOKEN", "bearer", 3600L));
     }
 
     /**

@@ -82,6 +82,21 @@ public class OrdersClient extends SpApiClient {
         return get(ORDERS_PATH, ordersParams(createdAfter, bogusToken));
     }
 
+    /**
+     * Sends {@code NextToken} alone, dropping the original filter parameters.
+     *
+     * <p>This reproduces the most common pagination defect against SP-API. It is easy to
+     * write because it feels right — the token is opaque and appears to carry the query
+     * with it — and Amazon rejects it with a 400. Worth an explicit test because the
+     * symptom is a hard failure on page 2 of a result set, so a suite that only ever
+     * reads one page will never see it.
+     */
+    public Response getNextPageDroppingOriginalParams(String nextToken) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("NextToken", nextToken);
+        return get(ORDERS_PATH, params);
+    }
+
     // ---- Single order / fulfilment status ---------------------------------
 
     public Response getOrder(String orderId) {
