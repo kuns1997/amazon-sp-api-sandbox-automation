@@ -45,14 +45,19 @@ public class CatalogSteps {
         catalog.searchSandboxKeywords();
     }
 
-    @When("the seller searches the catalog for {string} without a marketplace")
-    public void theSellerSearchesWithoutAMarketplace(String keywords) {
-        catalog.searchWithoutMarketplace(keywords);
+    @When("the seller searches the catalog without a marketplace")
+    public void theSellerSearchesWithoutAMarketplace() {
+        catalog.searchWithoutMarketplace(context.config().testKeywords());
     }
 
-    @When("the seller looks up catalog item {string}")
-    public void theSellerLooksUpCatalogItem(String asin) {
-        catalog.getItemByAsin(asin);
+    @When("the seller looks up the configured catalog item")
+    public void theSellerLooksUpTheConfiguredCatalogItem() {
+        catalog.getItemByAsin(context.config().testAsin());
+    }
+
+    @When("the seller looks up an ASIN that Amazon does not hold")
+    public void theSellerLooksUpAnUnknownAsin() {
+        catalog.getItemByAsin(context.config().unknownAsin());
     }
 
     // ---- Then: search results ---------------------------------------------
@@ -88,8 +93,9 @@ public class CatalogSteps {
                 items.size(), equalTo(reported));
     }
 
-    @Then("the catalog results include ASIN {string}")
-    public void theCatalogResultsIncludeAsin(String asin) {
+    @Then("the catalog results include the configured ASIN")
+    public void theCatalogResultsIncludeTheConfiguredAsin() {
+        String asin = context.config().testAsin();
         List<String> asins = context.lastResponse().jsonPath().getList("items.asin");
 
         assertThat("No ASINs in the catalog response", asins, notNullValue());
@@ -124,8 +130,9 @@ public class CatalogSteps {
 
     // ---- Then: single item ------------------------------------------------
 
-    @Then("the catalog item has ASIN {string}")
-    public void theCatalogItemHasAsin(String expected) {
+    @Then("the catalog item has the configured ASIN")
+    public void theCatalogItemHasTheConfiguredAsin() {
+        String expected = context.config().testAsin();
         String actual = context.lastResponse().jsonPath().getString("asin");
 
         assertThat("No 'asin' on the catalog item response", actual, notNullValue());

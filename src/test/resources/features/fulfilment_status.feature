@@ -8,8 +8,11 @@
 # Fulfilment coverage rides on Orders rather than on a separate shipping API, because
 # the two documented sandbox order cases already give two genuinely different states:
 #
-#   TEST_CASE_200      merchant-fulfilled (MFN), still Unshipped, has an Easy Ship status
-#   TEST_CASE_IBA_200  Amazon-fulfilled (AFN), already Shipped, has no Easy Ship status
+#   "merchant fulfilled"  MFN, still Unshipped, carries an Easy Ship status
+#   "Amazon fulfilled"    AFN, already Shipped, carries no Easy Ship status
+#
+# The scenarios below name those cases rather than the sandbox's magic order ids.
+# SandboxCase owns the translation, and config/sandbox.properties owns the values.
 #
 # The divergence is the point. A client written against only the first shape reads a
 # null for EasyShipShipmentStatus and either throws or reports a shipped order as
@@ -26,7 +29,7 @@ Feature: Reading an order's fulfilment status
   @sandbox
   Scenario: The sandbox reports its merchant fulfilled order as unshipped
     Given the seller is authenticated with LWA
-    When the seller requests order detail for test case "TEST_CASE_200"
+    When the seller requests order detail for the "merchant fulfilled" case
     Then the response status code is 200
     And the response matches the "order.schema.json" schema
     And the order is fulfilled by "MFN"
@@ -37,7 +40,7 @@ Feature: Reading an order's fulfilment status
   Scenario: A merchant fulfilled order still owes the buyer a shipment
     Given the seller holds a stubbed access token
     And the order detail endpoint is stubbed with both fulfilment states
-    When the seller requests order detail for test case "TEST_CASE_200"
+    When the seller requests order detail for the "merchant fulfilled" case
     Then the response status code is 200
     And the response matches the "order.schema.json" schema
     And the order is fulfilled by "MFN"
@@ -50,7 +53,7 @@ Feature: Reading an order's fulfilment status
   @sandbox
   Scenario: The sandbox reports its Amazon fulfilled order as shipped
     Given the seller is authenticated with LWA
-    When the seller requests order detail for test case "TEST_CASE_IBA_200"
+    When the seller requests order detail for the "Amazon fulfilled" case
     Then the response status code is 200
     And the response matches the "order.schema.json" schema
     And the order is fulfilled by "AFN"
@@ -64,7 +67,7 @@ Feature: Reading an order's fulfilment status
     # "not yet shipped" on every AFN order it ever sees.
     Given the seller holds a stubbed access token
     And the order detail endpoint is stubbed with both fulfilment states
-    When the seller requests order detail for test case "TEST_CASE_IBA_200"
+    When the seller requests order detail for the "Amazon fulfilled" case
     Then the response status code is 200
     And the response matches the "order.schema.json" schema
     And the order is fulfilled by "AFN"
@@ -77,7 +80,7 @@ Feature: Reading an order's fulfilment status
   @sandbox @negative
   Scenario: The sandbox reports its documented order lookup failure
     Given the seller is authenticated with LWA
-    When the seller requests order detail for test case "TEST_CASE_400"
+    When the seller requests order detail for the "invalid order id" case
     Then the response status code is 400
     And the response matches the "sp-api-error.schema.json" schema
     And the error response explains what went wrong
@@ -86,7 +89,7 @@ Feature: Reading an order's fulfilment status
   Scenario: An invalid order id is refused in the SP-API error envelope
     Given the seller holds a stubbed access token
     And the order detail endpoint is stubbed with both fulfilment states
-    When the seller requests order detail for test case "TEST_CASE_400"
+    When the seller requests order detail for the "invalid order id" case
     Then the response status code is 400
     And the response matches the "sp-api-error.schema.json" schema
     And the SP-API error code is "InvalidInput"
@@ -97,7 +100,7 @@ Feature: Reading an order's fulfilment status
     # reads as a real order with every field missing.
     Given the seller holds a stubbed access token
     And the order detail endpoint is stubbed with both fulfilment states
-    When the seller requests order detail for test case "TEST-ORDER-NO-SUCH-ID"
+    When the seller requests order detail for the "unknown order id" case
     Then the response status code is 404
     And the response matches the "sp-api-error.schema.json" schema
     And the SP-API error code is "NotFound"

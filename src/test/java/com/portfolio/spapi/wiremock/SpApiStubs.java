@@ -3,6 +3,7 @@ package com.portfolio.spapi.wiremock;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
+import com.portfolio.spapi.config.SandboxCase;
 import com.portfolio.spapi.support.Fixtures;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.absent;
@@ -105,20 +106,24 @@ public final class SpApiStubs {
      * shipped, with no EasyShip status at all — is where a client that assumed every
      * order carries every field actually breaks.
      *
-     * <p>Priorities are explicit because the id patterns overlap: {@code TEST_CASE_200}
-     * is a prefix of nothing here, but {@code TEST_CASE_400} and {@code TEST_CASE_IBA_200}
-     * would both match a laxer regex, and last-stub-wins is not a contract worth relying on.
+     * <p>Priorities are explicit because the id patterns overlap, and last-stub-wins is
+     * not a contract worth relying on. The ids themselves are resolved from
+     * {@link SandboxCase} rather than written here, so the stub cannot drift out of
+     * agreement with what the client actually sends — a mismatch that would surface as a
+     * 404 from the stub and read like a bug in the code under test.
      */
     public static void orderDetailByTestCase(WireMockServer server) {
-        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_400"))
+        String orderPath = "/orders/v0/orders/";
+
+        server.stubFor(get(urlPathEqualTo(orderPath + SandboxCase.ORDER_INVALID.value()))
                 .atPriority(1)
                 .willReturn(errorResponse(400, ERROR_400)));
 
-        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_IBA_200"))
+        server.stubFor(get(urlPathEqualTo(orderPath + SandboxCase.ORDER_AFN_SHIPPED.value()))
                 .atPriority(2)
                 .willReturn(ok(Fixtures.load("order-afn-shipped.json"))));
 
-        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_200"))
+        server.stubFor(get(urlPathEqualTo(orderPath + SandboxCase.ORDER_MFN_UNSHIPPED.value()))
                 .atPriority(3)
                 .willReturn(ok(Fixtures.load("order-mfn-unshipped.json"))));
 

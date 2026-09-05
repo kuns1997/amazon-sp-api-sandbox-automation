@@ -23,7 +23,7 @@ Feature: Handling SP-API throttling
   Scenario: A throttled call is refused with the documented throttling envelope
     Given the seller holds a stubbed access token
     And the orders endpoint is stubbed to throttle 1 time then succeed, asking for 2 seconds
-    When the seller requests the first page of orders for test case "TEST_CASE_200"
+    When the seller requests the first page of orders for the "single page" case
     Then the response status code is 429
     And the response matches the "rate-limit-error.schema.json" schema
     And the response is classified as throttled
@@ -35,7 +35,7 @@ Feature: Handling SP-API throttling
     # the formula is guessing and the server is not.
     Given the seller holds a stubbed access token
     And the orders endpoint is stubbed to throttle 1 time then succeed, asking for 5 seconds
-    When the seller requests the first page of orders for test case "TEST_CASE_200"
+    When the seller requests the first page of orders for the "single page" case
     Then the response status code is 429
     And the response asks the client to wait 5 seconds
     And the response carries an Amazon request id
@@ -46,7 +46,7 @@ Feature: Handling SP-API throttling
   Scenario: A successful call advertises a readable request rate
     Given the seller holds a stubbed access token
     And the orders endpoint is stubbed to succeed with a rate limit header
-    When the seller requests the first page of orders for test case "TEST_CASE_200"
+    When the seller requests the first page of orders for the "single page" case
     Then the response status code is 200
     And the advertised rate limit is a positive number of requests per second
     And the response is not classified as throttled
@@ -57,7 +57,7 @@ Feature: Handling SP-API throttling
     # single bad request into a burst of them against an already unhappy endpoint.
     Given the seller holds a stubbed access token
     And the orders endpoint is stubbed to always fail with status 400
-    When the seller requests the first page of orders for test case "TEST_CASE_200"
+    When the seller requests the first page of orders for the "single page" case
     Then the response status code is 400
     And the response is not classified as throttled
     And the SP-API error code is "InvalidInput"
@@ -71,7 +71,7 @@ Feature: Handling SP-API throttling
     # against. What is asserted is that a header which *is* present parses -- an
     # unreadable header is worse than a missing one, because missing is handled.
     Given the seller is authenticated with LWA
-    When the seller requests the first page of orders for test case "TEST_CASE_200"
+    When the seller requests the first page of orders for the "single page" case
     Then the response status code is 200
     And any advertised rate limit is readable
     And the response is not classified as throttled

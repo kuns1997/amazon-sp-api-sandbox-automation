@@ -24,12 +24,17 @@ import java.util.Optional;
  * assertions take milliseconds. A suite slow enough that people stop running it before
  * pushing has a worse defect than the isolation risk it avoided.
  *
- * <p>The isolation is bought back explicitly instead. {@link #resetState()} clears
- * cookies and both web storages between scenarios, and every scenario navigates to the
- * dashboard fresh rather than inheriting whatever the last one left on screen. The
- * dashboard holds no server-side session, so there is nothing else to carry over. If
- * that ever stops being true — a login, a server-side cart — this decision has to be
- * revisited rather than patched around.
+ * <p>The isolation is bought back explicitly instead. {@link #resetState()} deletes
+ * cookies and returns the browser to a blank page, and every scenario navigates to the
+ * dashboard fresh rather than inheriting whatever the last one left on screen.
+ *
+ * <p>What that does <em>not</em> clear is {@code localStorage} and
+ * {@code sessionStorage}, and the omission is deliberate rather than overlooked: the
+ * dashboard writes neither, and clearing them would mean navigating to the origin
+ * first — which is exactly the state this method exists to leave behind. The moment the
+ * dashboard grows a login, a server-side session or any persisted client state, sharing
+ * the driver stops being safe and this decision has to be revisited rather than patched
+ * around with more clearing.
  *
  * <h2>Headless by default</h2>
  * CI has no display, so headless is the default rather than an opt-in someone has to
@@ -117,12 +122,11 @@ public class BrowserSession {
     }
 
     /**
-     * Clears anything a previous scenario could have left behind.
+     * Drops what a previous scenario could have left behind.
      *
-     * <p>Runs on a blank page rather than the dashboard: {@code localStorage} is
-     * origin-scoped, and calling it before any navigation has happened throws on some
-     * Chrome versions. Navigating to {@code about:blank} first also guarantees the next
-     * scenario starts from a known screen rather than the last one's final state.
+     * <p>Deletes cookies and parks the browser on {@code about:blank}, so the next
+     * scenario starts from a known screen rather than the last one's final state. See
+     * the class comment for what this deliberately does not clear.
      */
     public void resetState() {
         WebDriver current = sharedDriver;

@@ -1,6 +1,7 @@
 package com.portfolio.spapi.stepdefs;
 
 import com.portfolio.spapi.clients.OrdersClient;
+import com.portfolio.spapi.config.SandboxCase;
 import com.portfolio.spapi.context.TestContext;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -72,10 +73,11 @@ public class OrdersSteps {
 
     // ---- When: reading pages ----------------------------------------------
 
-    @When("the seller requests the first page of orders for test case {string}")
-    public void theSellerRequestsTheFirstPageOfOrders(String testCase) {
-        context.put(CREATED_AFTER, testCase);
-        rememberNextToken(orders.getOrders(testCase));
+    @When("the seller requests the first page of orders for the {string} case")
+    public void theSellerRequestsTheFirstPageOfOrders(String caseName) {
+        String createdAfter = SandboxCase.valueOfLabel(caseName);
+        context.put(CREATED_AFTER, createdAfter);
+        rememberNextToken(orders.getOrders(createdAfter));
     }
 
     /**
@@ -92,16 +94,18 @@ public class OrdersSteps {
         orders.getNextPageDroppingOriginalParams(requireNextToken());
     }
 
-    @When("the seller requests orders for test case {string} with a NextToken that was never issued")
-    public void theSellerRequestsOrdersWithAnUnissuedNextToken(String testCase) {
-        context.put(CREATED_AFTER, testCase);
-        orders.getOrdersWithBadNextToken(testCase, UNISSUED_NEXT_TOKEN);
+    @When("the seller requests orders for the {string} case with a NextToken that was never issued")
+    public void theSellerRequestsOrdersWithAnUnissuedNextToken(String caseName) {
+        String createdAfter = SandboxCase.valueOfLabel(caseName);
+        context.put(CREATED_AFTER, createdAfter);
+        orders.getOrdersWithBadNextToken(createdAfter, UNISSUED_NEXT_TOKEN);
     }
 
-    @When("the seller requests orders for test case {string} without the required MarketplaceIds")
-    public void theSellerRequestsOrdersWithoutMarketplaceIds(String testCase) {
-        context.put(CREATED_AFTER, testCase);
-        orders.getOrdersWithoutMarketplace(testCase);
+    @When("the seller requests orders for the {string} case without the required MarketplaceIds")
+    public void theSellerRequestsOrdersWithoutMarketplaceIds(String caseName) {
+        String createdAfter = SandboxCase.valueOfLabel(caseName);
+        context.put(CREATED_AFTER, createdAfter);
+        orders.getOrdersWithoutMarketplace(createdAfter);
     }
 
     /**
@@ -112,8 +116,9 @@ public class OrdersSteps {
      * that quietly stopped on a 400 would otherwise report a plausible-looking page
      * count, and the scenario would pass while having read half the data.
      */
-    @When("the seller walks every page of orders for test case {string}")
-    public void theSellerWalksEveryPageOfOrders(String testCase) {
+    @When("the seller walks every page of orders for the {string} case")
+    public void theSellerWalksEveryPageOfOrders(String caseName) {
+        String testCase = SandboxCase.valueOfLabel(caseName);
         context.put(CREATED_AFTER, testCase);
 
         List<String> collected = new ArrayList<>();

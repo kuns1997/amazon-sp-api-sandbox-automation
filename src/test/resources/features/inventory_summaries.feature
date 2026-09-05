@@ -35,7 +35,7 @@ Feature: Reading FBA inventory summaries
   @sandbox
   Scenario: Narrowing inventory to one seller SKU stays within contract
     Given the seller is authenticated with LWA
-    When the seller requests FBA inventory for seller SKU "SANDBOX-SKU-001"
+    When the seller requests FBA inventory for the configured seller SKU
     Then the response status code is 200
     And the response matches the "inventory-summaries.schema.json" schema
     And the inventory response carries a summaries array
@@ -50,7 +50,7 @@ Feature: Reading FBA inventory summaries
     Then the response status code is 200
     And the response matches the "inventory-summaries.schema.json" schema
     And the inventory response contains exactly 1 summary
-    And the inventory summary for "SANDBOX-SKU-001" reports 12 fulfillable units
+    And the configured seller SKU reports 12 fulfillable units
     And every inventory summary identifies a seller SKU
 
   @wiremock

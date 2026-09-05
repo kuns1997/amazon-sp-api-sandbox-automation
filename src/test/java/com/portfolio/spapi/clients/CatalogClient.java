@@ -14,9 +14,11 @@ import java.util.Map;
  *
  * <ul>
  *   <li>{@link #searchByKeywords} has a documented <em>static</em> sandbox case.
- *       The magic values below are matched literally by the sandbox, so they are
- *       load-bearing: change {@code keywords} and the sandbox stops matching and
- *       returns a 400 rather than the seeded result.</li>
+ *       The keyword string and marketplace are matched literally by the sandbox, so
+ *       they are load-bearing: change either and the sandbox stops matching and
+ *       returns a 400 rather than the seeded result. Both come from
+ *       {@link com.portfolio.spapi.config.ConfigManager} rather than being written
+ *       here, so there is one place to change them.</li>
  *   <li>{@link #getItemByAsin} has no confirmed static case, so its hard
  *       assertions live in a WireMock-backed scenario. The sandbox scenario for it
  *       asserts contract shape rather than a specific ASIN.</li>
@@ -26,12 +28,6 @@ public class CatalogClient extends SpApiClient {
 
     public static final String SEARCH_PATH = "/catalog/2022-04-01/items";
     public static final String ITEM_PATH = "/catalog/2022-04-01/items/{asin}";
-
-    /** Keyword set the static sandbox matches on. Must be exactly this. */
-    public static final String SANDBOX_KEYWORDS = "samsung,tv";
-
-    /** ASIN the static sandbox returns for {@link #SANDBOX_KEYWORDS}. */
-    public static final String SANDBOX_ASIN = "B07N4M94X4";
 
     /**
      * The full includedData set the documented sandbox case sends. Requesting a
@@ -47,7 +43,7 @@ public class CatalogClient extends SpApiClient {
 
     /** The documented static-sandbox search. Returns one seeded item. */
     public Response searchSandboxKeywords() {
-        return searchByKeywords(SANDBOX_KEYWORDS, config.marketplaceId(), SANDBOX_INCLUDED_DATA);
+        return searchByKeywords(config.testKeywords(), config.marketplaceId(), SANDBOX_INCLUDED_DATA);
     }
 
     public Response searchByKeywords(String keywords, String marketplaceIds, List<String> includedData) {

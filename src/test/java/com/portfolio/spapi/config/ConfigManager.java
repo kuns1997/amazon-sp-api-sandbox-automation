@@ -46,6 +46,8 @@ public final class ConfigManager {
     public static final String LOG_HTTP = "SP_API_LOG_HTTP";
     public static final String TEST_ASIN = "SP_API_TEST_ASIN";
     public static final String TEST_SKU = "SP_API_TEST_SKU";
+    public static final String TEST_ASIN_UNKNOWN = "SP_API_TEST_ASIN_UNKNOWN";
+    public static final String TEST_KEYWORDS = "SP_API_TEST_KEYWORDS";
     public static final String UI_HEADLESS = "SP_API_UI_HEADLESS";
     public static final String UI_WAIT_TIMEOUT_MS = "SP_API_UI_WAIT_TIMEOUT_MS";
 
@@ -232,6 +234,27 @@ public final class ConfigManager {
     /** Seller SKU used by inventory scenarios. */
     public String testSku() {
         return orElse(TEST_SKU, "SANDBOX-SKU-001");
+    }
+
+    /**
+     * A well formed ASIN that Amazon does not hold, for the not-found case.
+     *
+     * <p>Kept alongside {@link #testAsin()} rather than written into a scenario, because
+     * the two have to stay different. An "unknown" ASIN that someone later set to a real
+     * one would turn a 404 test green for exactly the wrong reason.
+     */
+    public String unknownAsin() {
+        return orElse(TEST_ASIN_UNKNOWN, "B00NOTREAL1");
+    }
+
+    /**
+     * Keyword string the static catalog sandbox matches on.
+     *
+     * <p>Load-bearing: the sandbox compares it literally, so a different value makes it
+     * stop matching and return a 400 rather than the seeded result.
+     */
+    public String testKeywords() {
+        return orElse(TEST_KEYWORDS, "samsung,tv");
     }
 
     /**

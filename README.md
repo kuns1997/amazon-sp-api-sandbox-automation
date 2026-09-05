@@ -163,6 +163,19 @@ real data, so these strings are load-bearing. Verified against the official
 [`amzn/selling-partner-api-models`](https://github.com/amzn/selling-partner-api-models)
 model files.
 
+**None of these values appear in a feature file or a step definition.** They live in
+`config/sandbox.properties` and are addressed by name through `SandboxCase`, so a
+scenario reads `for the "paginated" case` rather than `TEST_CASE_200_NEXT_TOKEN`. Two
+reasons: the magic value says nothing about what the case is *for*, and restating it in
+a dozen scenarios means a rename is a find-and-replace with no compiler to catch a miss.
+Test data — the ASIN, seller SKU and search keywords — is externalised the same way and
+read via `ConfigManager`, so pointing the suite at different seeded data needs no code
+change.
+
+Expected values stay in the scenarios. `order "TEST-ORDER-1001" is shown as "Unshipped"`
+is a specification, not configuration; reading it from the same fixture the dashboard
+renders would make the assertion say only that the fixture equals itself.
+
 | Operation | Request | Expected |
 |---|---|---|
 | `GET /orders/v0/orders` | `CreatedAfter=TEST_CASE_200`, `MarketplaceIds=ATVPDKIKX0DER` | 2 orders, no `NextToken` |
@@ -268,10 +281,11 @@ Stated rather than quietly omitted:
   against. It is the "missing required parameter" case, and the dynamic FBA sandbox's
   exact response has not been confirmed against live credentials — an assertion guessed
   at here would be worse than none.
-- `@ui` scenarios share one Chrome instance across the run, with cookies and storage
-  cleared between scenarios. That is a deliberate speed trade-off documented in
-  `BrowserSession`; it would need revisiting if the dashboard ever grows a server-side
-  session.
+- `@ui` scenarios share one Chrome instance across the run, with cookies deleted and the
+  browser returned to a blank page between scenarios. `localStorage` and
+  `sessionStorage` are deliberately **not** cleared — the dashboard writes neither. That
+  is a speed trade-off documented in `BrowserSession`, and it would need revisiting the
+  moment the dashboard grows a login or any persisted client state.
 
 ## Future improvements
 

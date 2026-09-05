@@ -47,9 +47,9 @@ public class InventorySteps {
         inventory.getSummaries();
     }
 
-    @When("the seller requests FBA inventory for seller SKU {string}")
-    public void theSellerRequestsInventoryForSku(String sellerSku) {
-        inventory.getSummariesForSku(sellerSku);
+    @When("the seller requests FBA inventory for the configured seller SKU")
+    public void theSellerRequestsInventoryForTheConfiguredSku() {
+        inventory.getSummariesForSku(context.config().testSku());
     }
 
     @When("the seller requests FBA inventory without a granularity type")
@@ -149,8 +149,9 @@ public class InventorySteps {
 
     // ---- Then: fixed data (stubbed scenarios only) ------------------------
 
-    @Then("the inventory summary for {string} reports {int} fulfillable units")
-    public void theInventorySummaryReportsFulfillable(String sellerSku, int expected) {
+    @Then("the configured seller SKU reports {int} fulfillable units")
+    public void theConfiguredSkuReportsFulfillable(int expected) {
+        String sellerSku = context.config().testSku();
         Integer actual = context.lastResponse().jsonPath().getInt(
                 "payload.inventorySummaries.find { it.sellerSku == '" + sellerSku
                         + "' }.inventoryDetails.fulfillableQuantity");

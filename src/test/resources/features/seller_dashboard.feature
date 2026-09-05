@@ -56,7 +56,7 @@ Feature: Reviewing orders and stock on the Seller Dashboard
     Given the seller opens the dashboard
     When the seller loads their inventory
     Then the dashboard shows 1 stocked SKU
-    And the dashboard lists seller SKU "SANDBOX-SKU-001"
+    And the dashboard lists the configured seller SKU
     And the dashboard reports "1 SKU"
 
   # ---------------------------------------------------------------- empty state

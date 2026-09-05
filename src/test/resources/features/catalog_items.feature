@@ -6,9 +6,10 @@
 #   @wiremock - fully hermetic. Runs on any machine, including forked pull requests.
 #
 # The static sandbox matches searchCatalogItems on exact magic values -- the keyword
-# string, the marketplace and the full includedData set. Those live in CatalogClient
-# as constants rather than in this file, because a scenario that restates them is a
-# scenario that can silently drift out of agreement with the client.
+# string, the marketplace and the full includedData set. None of those appear in this
+# file: the keyword, ASIN and marketplace come from config/sandbox.properties, and the
+# includedData set from CatalogClient. A scenario that restated them would be a
+# scenario that could silently drift out of agreement with the client.
 @catalog
 Feature: Searching and reading the Amazon catalogue
 
@@ -24,7 +25,7 @@ Feature: Searching and reading the Amazon catalogue
     When the seller searches the catalog for the sandbox keywords
     Then the response status code is 200
     And the response matches the "catalog-search.schema.json" schema
-    And the catalog results include ASIN "B07N4M94X4"
+    And the catalog results include the configured ASIN
     And every catalog result carries an ASIN
 
   @wiremock
@@ -49,16 +50,16 @@ Feature: Searching and reading the Amazon catalogue
     When the seller searches the catalog for the sandbox keywords
     Then the response status code is 200
     And the catalog payload is at the top level rather than under payload
-    And the catalog results include ASIN "B07N4M94X4"
+    And the catalog results include the configured ASIN
 
   @wiremock
   Scenario: An item looked up by ASIN comes back with its descriptive data
     Given the seller holds a stubbed access token
     And the catalog item endpoint is stubbed to return an item
-    When the seller looks up catalog item "B07N4M94X4"
+    When the seller looks up the configured catalog item
     Then the response status code is 200
     And the response matches the "catalog-item.schema.json" schema
-    And the catalog item has ASIN "B07N4M94X4"
+    And the catalog item has the configured ASIN
     And the catalog item reports a brand and an item name
     And the catalog item lists at least 1 identifier
 
@@ -67,7 +68,7 @@ Feature: Searching and reading the Amazon catalogue
   @sandbox @negative
   Scenario: The sandbox refuses a catalog search with no marketplace
     Given the seller is authenticated with LWA
-    When the seller searches the catalog for "samsung,tv" without a marketplace
+    When the seller searches the catalog without a marketplace
     Then the response status code is 400
     And the response matches the "sp-api-error.schema.json" schema
     And the error response explains what went wrong
@@ -79,7 +80,7 @@ Feature: Searching and reading the Amazon catalogue
     # about the response says so.
     Given the seller holds a stubbed access token
     And the catalog search endpoint is stubbed to return one item
-    When the seller searches the catalog for "samsung,tv" without a marketplace
+    When the seller searches the catalog without a marketplace
     Then the response status code is 400
     And the response matches the "sp-api-error.schema.json" schema
     And the SP-API error code is "InvalidInput"
@@ -89,7 +90,7 @@ Feature: Searching and reading the Amazon catalogue
   Scenario: A well formed ASIN that Amazon does not hold is a 404, not an empty item
     Given the seller holds a stubbed access token
     And the catalog item endpoint is stubbed to hold no such ASIN
-    When the seller looks up catalog item "B00NOTREAL1"
+    When the seller looks up an ASIN that Amazon does not hold
     Then the response status code is 404
     And the response matches the "sp-api-error.schema.json" schema
     And the SP-API error code is "NotFound"

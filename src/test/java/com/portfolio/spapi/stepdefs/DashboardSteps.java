@@ -1,5 +1,6 @@
 package com.portfolio.spapi.stepdefs;
 
+import com.portfolio.spapi.config.ConfigManager;
 import com.portfolio.spapi.pages.SellerDashboardPage;
 import com.portfolio.spapi.ui.BrowserSession;
 import com.portfolio.spapi.ui.LocalUiServer;
@@ -136,8 +137,10 @@ public class DashboardSteps {
                 dashboard().waitForInventoryRows(expected), equalTo(expected));
     }
 
-    @Then("the dashboard lists seller SKU {string}")
-    public void theDashboardListsSellerSku(String sku) {
+    @Then("the dashboard lists the configured seller SKU")
+    public void theDashboardListsTheConfiguredSellerSku() {
+        String sku = ConfigManager.get().testSku();
+
         assertThat("SKU " + sku + " was not rendered. On screen: " + dashboard().sellerSkus(),
                 dashboard().sellerSkus(), hasItem(sku));
     }

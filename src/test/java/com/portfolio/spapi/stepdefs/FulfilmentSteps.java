@@ -1,6 +1,7 @@
 package com.portfolio.spapi.stepdefs;
 
 import com.portfolio.spapi.clients.OrdersClient;
+import com.portfolio.spapi.config.SandboxCase;
 import com.portfolio.spapi.context.TestContext;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -20,9 +21,9 @@ import static org.hamcrest.Matchers.nullValue;
  *
  * <p>Fulfilment coverage rides on Orders rather than on a separate shipping API,
  * because the two documented sandbox order cases already give two genuinely different
- * states: {@code TEST_CASE_200} is merchant-fulfilled and still unshipped,
- * {@code TEST_CASE_IBA_200} is Amazon-fulfilled and already shipped. That is a real
- * divergence, not two spellings of the same one.
+ * states: {@link SandboxCase#ORDER_MFN_UNSHIPPED} is merchant-fulfilled and still
+ * unshipped, {@link SandboxCase#ORDER_AFN_SHIPPED} is Amazon-fulfilled and already
+ * shipped. That is a real divergence, not two spellings of the same one.
  *
  * <p>The divergence is what matters. An MFN order carries an
  * {@code EasyShipShipmentStatus}; a shipped AFN order does not carry one at all. A
@@ -52,9 +53,9 @@ public class FulfilmentSteps {
 
     // ---- When -------------------------------------------------------------
 
-    @When("the seller requests order detail for test case {string}")
-    public void theSellerRequestsOrderDetail(String orderId) {
-        orders.getOrder(orderId);
+    @When("the seller requests order detail for the {string} case")
+    public void theSellerRequestsOrderDetail(String caseName) {
+        orders.getOrder(SandboxCase.valueOfLabel(caseName));
     }
 
     // ---- Then: fulfilment state -------------------------------------------

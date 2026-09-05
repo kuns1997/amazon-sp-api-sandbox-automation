@@ -1,6 +1,7 @@
 package com.portfolio.spapi.stepdefs;
 
 import com.portfolio.spapi.clients.OrdersClient;
+import com.portfolio.spapi.config.SandboxCase;
 import com.portfolio.spapi.context.TestContext;
 import com.portfolio.spapi.resilience.RetryPolicy;
 import com.portfolio.spapi.resilience.RetryableExecutor;
@@ -195,7 +196,7 @@ public class RetrySteps {
         context.setRetryExecutor(executor);
         try {
             Response response = executor.execute(
-                    () -> orders.getOrdersNoRecord(OrdersClient.TEST_CASE_200));
+                    () -> orders.getOrdersNoRecord(SandboxCase.ORDERS_SINGLE_PAGE.value()));
             context.setLastResponse(response);
         } catch (RetryableExecutor.RetryExhaustedException exhausted) {
             context.setLastError(exhausted);
