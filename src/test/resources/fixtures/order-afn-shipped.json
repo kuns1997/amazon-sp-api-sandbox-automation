@@ -1,0 +1,28 @@
+{
+  "payload": {
+    "AmazonOrderId": "TEST-ORDER-2002",
+    "PurchaseDate": "2026-07-18T09:05:00Z",
+    "LastUpdateDate": "2026-07-20T16:42:11Z",
+    "OrderStatus": "Shipped",
+    "FulfillmentChannel": "AFN",
+    "SalesChannel": "Amazon.de",
+    "ShipServiceLevel": "Std DE Dom",
+    "OrderTotal": {
+      "CurrencyCode": "EUR",
+      "Amount": "88.99"
+    },
+    "NumberOfItemsShipped": 3,
+    "NumberOfItemsUnshipped": 0,
+    "PaymentMethod": "Other",
+    "MarketplaceId": "ATVPDKIKX0DER",
+    "ShipmentServiceLevelCategory": "Standard",
+    "OrderType": "StandardOrder",
+    "EarliestShipDate": "2026-07-19T00:00:00Z",
+    "LatestShipDate": "2026-07-21T00:00:00Z",
+    "IsBusinessOrder": false,
+    "IsPrime": true,
+    "IsGlobalExpressEnabled": false,
+    "IsPremiumOrder": false,
+    "IsReplacementOrder": false
+  }
+}

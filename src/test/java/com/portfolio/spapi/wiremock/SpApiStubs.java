@@ -97,6 +97,63 @@ public final class SpApiStubs {
                 .willReturn(ok(Fixtures.load("order-mfn-unshipped.json"))));
     }
 
+    /**
+     * Routes an order lookup by id, so one stub serves both fulfilment states.
+     *
+     * <p>The two states are the point. A suite that only ever reads an MFN order proves
+     * the parser handles one shape; the divergence — Amazon-fulfilled and already
+     * shipped, with no EasyShip status at all — is where a client that assumed every
+     * order carries every field actually breaks.
+     *
+     * <p>Priorities are explicit because the id patterns overlap: {@code TEST_CASE_200}
+     * is a prefix of nothing here, but {@code TEST_CASE_400} and {@code TEST_CASE_IBA_200}
+     * would both match a laxer regex, and last-stub-wins is not a contract worth relying on.
+     */
+    public static void orderDetailByTestCase(WireMockServer server) {
+        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_400"))
+                .atPriority(1)
+                .willReturn(errorResponse(400, ERROR_400)));
+
+        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_IBA_200"))
+                .atPriority(2)
+                .willReturn(ok(Fixtures.load("order-afn-shipped.json"))));
+
+        server.stubFor(get(urlPathEqualTo("/orders/v0/orders/TEST_CASE_200"))
+                .atPriority(3)
+                .willReturn(ok(Fixtures.load("order-mfn-unshipped.json"))));
+
+        server.stubFor(get(urlPathMatching("/orders/v0/orders/[A-Za-z0-9_-]+"))
+                .atPriority(10)
+                .willReturn(errorResponse(404, ERROR_404)));
+    }
+
+    /**
+     * Catalog keyword search, enforcing the {@code marketplaceIds} the API requires.
+     *
+     * <p>Encoding the rejection in the stub rather than only asserting the sandbox's
+     * documented 400 means the client's own parameter handling is under test: a client
+     * that quietly defaults a missing marketplace would pass against a stub that always
+     * returns results, and fail in production.
+     */
+    public static void catalogSearchSucceeds(WireMockServer server, String path) {
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(1)
+                .withQueryParam("marketplaceIds", absent())
+                .willReturn(errorResponse(400, ERROR_400)));
+
+        server.stubFor(get(urlPathEqualTo(path))
+                .atPriority(2)
+                .withQueryParam("marketplaceIds", matching(".+"))
+                .willReturn(ok(Fixtures.load("catalog-search.json"))
+                        .withHeader("x-amzn-RateLimit-Limit", "2.0")));
+    }
+
+    /** An ASIN that is well formed but that Amazon does not hold. */
+    public static void catalogItemNotFound(WireMockServer server) {
+        server.stubFor(get(urlPathMatching("/catalog/2022-04-01/items/[A-Z0-9]+"))
+                .willReturn(errorResponse(404, ERROR_404)));
+    }
+
     public static void marketplacesSucceed(WireMockServer server, String path) {
         server.stubFor(get(urlPathEqualTo(path))
                 .willReturn(ok(Fixtures.load("marketplace-participations.json"))));
