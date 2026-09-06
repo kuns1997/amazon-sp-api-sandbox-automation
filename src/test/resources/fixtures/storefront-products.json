@@ -1,0 +1,23 @@
+[
+  {
+    "sku": "SANDBOX-SKU-001",
+    "asin": "B07N4M94X4",
+    "title": "Samsung 43-inch Class 4K UHD Smart TV",
+    "price": 399.99,
+    "currency": "USD"
+  },
+  {
+    "sku": "SANDBOX-SKU-002",
+    "asin": "B0DGHV1PRO",
+    "title": "iPhone 17 Pro 256GB",
+    "price": 1199.00,
+    "currency": "USD"
+  },
+  {
+    "sku": "SANDBOX-SKU-003",
+    "asin": "B0CANC3L00",
+    "title": "Noise Cancelling Headphones",
+    "price": 249.50,
+    "currency": "USD"
+  }
+]

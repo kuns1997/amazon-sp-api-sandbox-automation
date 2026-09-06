@@ -1,7 +1,9 @@
 package com.portfolio.spapi.hooks;
 
+import com.portfolio.spapi.config.ConfigManager;
 import com.portfolio.spapi.ui.BrowserSession;
 import com.portfolio.spapi.ui.LocalUiServer;
+import org.junit.jupiter.api.Assumptions;
 import io.cucumber.java.After;
 import io.cucumber.java.AfterAll;
 import io.cucumber.java.Before;
@@ -49,6 +51,33 @@ public class UiHooks {
     public void startDashboardAndBrowser() {
         uiServer.start();
         browser.start();
+    }
+
+    /**
+     * {@code @shop} scenarios drive a live storefront, so they need a browser but no
+     * local dashboard — and they need real shopper credentials.
+     *
+     * <p>Without those credentials the scenario is <em>skipped</em>, not failed, which is
+     * the same contract {@code @sandbox} has. A fresh clone must stay green: these
+     * scenarios are the least reliable in the suite by their nature, and a clone that
+     * went red on someone else's missing password would teach people to ignore the
+     * colour.
+     */
+    @Before(value = "@shop", order = 40)
+    public void startBrowserForStorefront() {
+        ConfigManager config = ConfigManager.get();
+        Assumptions.assumeTrue(config.hasShopCredentials(), config::missingShopCredentialsMessage);
+        browser.start();
+    }
+
+    @After(value = "@shop", order = 95)
+    public void attachStorefrontEvidence(Scenario scenario) {
+        attachBrowserEvidence(scenario);
+    }
+
+    @After(value = "@shop", order = 5)
+    public void releaseStorefrontBrowser() {
+        browser.release();
     }
 
     @After(value = "@ui", order = 95)

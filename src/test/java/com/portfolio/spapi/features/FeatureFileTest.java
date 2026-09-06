@@ -54,9 +54,12 @@ class FeatureFileTest {
      *   <li>{@code @sandbox} — talks to Amazon; skips cleanly without credentials.</li>
      *   <li>{@code @wiremock} — hermetic, against a local stub of SP-API.</li>
      *   <li>{@code @ui} — hermetic, drives a browser against the local dashboard.</li>
+     *   <li>{@code @shop} — drives a live storefront with real credentials; skips
+     *       without them, and is excluded from CI and the default run.</li>
      * </ul>
      */
-    private static final Set<String> EXECUTION_TAGS = Set.of("@sandbox", "@wiremock", "@ui");
+    private static final Set<String> EXECUTION_TAGS =
+            Set.of("@sandbox", "@wiremock", "@ui", "@shop");
 
     // ---- The checks -------------------------------------------------------
 

@@ -47,8 +47,15 @@
                        default run stays green on a fresh clone
             @wiremock  hermetic, against a local stub of SP-API
             @ui        hermetic, drives Chrome against the local dashboard
+            @shop      drives a LIVE storefront with real shopper credentials
+
+          @shop is excluded from the default run rather than merely skipping. Those
+          scenarios depend on a third party's markup and a live authenticated session,
+          so they are the one part of this suite whose red says nothing about this
+          code. Run them deliberately:
+            ./mvnw test -Dcucumber.filter.tags="@shop" -DSP_API_UI_HEADLESS=false
         -->
-        <cucumber.filter.tags>not @wip</cucumber.filter.tags>
+        <cucumber.filter.tags>not @wip and not @shop</cucumber.filter.tags>
     </properties>
 
     <dependencyManagement>

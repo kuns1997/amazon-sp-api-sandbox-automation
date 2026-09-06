@@ -56,8 +56,11 @@ jobs:
         with:
           chrome-version: stable
 
+      # @shop is excluded as well as @sandbox: those scenarios drive a live storefront
+      # with a real account, so their result depends on a third party's markup and on
+      # credentials no runner should hold.
       - name: Run unit, @wiremock and @ui scenarios
-        run: ./mvnw -B clean test -Dcucumber.filter.tags="not @sandbox"
+        run: ./mvnw -B clean test -Dcucumber.filter.tags="not @sandbox and not @shop"
 
       - name: Upload Allure results
         if: always()
@@ -120,7 +123,7 @@ jobs:
           SP_API_LWA_CLIENT_ID: ${{ secrets.SP_API_LWA_CLIENT_ID }}
           SP_API_LWA_CLIENT_SECRET: ${{ secrets.SP_API_LWA_CLIENT_SECRET }}
           SP_API_LWA_REFRESH_TOKEN: ${{ secrets.SP_API_LWA_REFRESH_TOKEN }}
-        run: ./mvnw -B clean test -Dcucumber.filter.tags="@sandbox"
+        run: ./mvnw -B clean test -Dcucumber.filter.tags="@sandbox and not @shop"
 
       - name: Upload Allure results
         if: always() && steps.creds.outputs.configured == 'true'

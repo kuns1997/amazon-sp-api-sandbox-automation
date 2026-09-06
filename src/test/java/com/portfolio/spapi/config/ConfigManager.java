@@ -51,6 +51,19 @@ public final class ConfigManager {
     public static final String UI_HEADLESS = "SP_API_UI_HEADLESS";
     public static final String UI_WAIT_TIMEOUT_MS = "SP_API_UI_WAIT_TIMEOUT_MS";
 
+    /**
+     * Storefront shopper credentials for the {@code @amazon} scenarios.
+     *
+     * <p>Treated exactly like the LWA secrets: read from the environment only, never
+     * from the committed properties file, and never echoed. A real shopper password in
+     * {@code sandbox.properties} would be a credential in the repository, which is the
+     * one thing this suite's configuration design exists to prevent.
+     */
+    public static final String SHOP_BASE_URL = "SHOP_BASE_URL";
+    public static final String SHOP_USER_EMAIL = "SHOP_USER_EMAIL";
+    public static final String SHOP_USER_PASSWORD = "SHOP_USER_PASSWORD";
+    public static final String SHOP_SEARCH_TERM = "SHOP_SEARCH_TERM";
+
     private static final String DEFAULTS_RESOURCE = "config/sandbox.properties";
 
     /**
@@ -255,6 +268,65 @@ public final class ConfigManager {
      */
     public String testKeywords() {
         return orElse(TEST_KEYWORDS, "samsung,tv");
+    }
+
+    // ---- Storefront (@amazon) ---------------------------------------------
+
+    public String shopBaseUrl() {
+        return orElse(SHOP_BASE_URL, "https://www.amazon.in");
+    }
+
+    public String shopUserEmail() {
+        return require(SHOP_USER_EMAIL);
+    }
+
+    public String shopUserPassword() {
+        return require(SHOP_USER_PASSWORD);
+    }
+
+    /** What the shopper searches for. Defaults to the product the flow was written around. */
+    public String shopSearchTerm() {
+        return orElse(SHOP_SEARCH_TERM, "iPhone 17 Pro");
+    }
+
+    /**
+     * True when a real shopper login is configured.
+     *
+     * <p>{@code @amazon} scenarios check this and skip rather than fail, so a clone with
+     * no shopper credentials still runs green — the same contract {@code @sandbox} has.
+     */
+    public boolean hasShopCredentials() {
+        return isRealSecret(find(SHOP_USER_EMAIL)) && isRealSecret(find(SHOP_USER_PASSWORD));
+    }
+
+    // ---- Local storefront seeded user -------------------------------------
+    //
+    // Fake by design and safe to commit: this account exists only inside
+    // LocalUiServer, which is the only thing that will ever accept it.
+
+    public String shopLocalEmail() {
+        return orElse("SHOP_LOCAL_EMAIL", "shopper@example.test");
+    }
+
+    public String shopLocalPassword() {
+        return orElse("SHOP_LOCAL_PASSWORD", "Sandbox!Shopper1");
+    }
+
+    public String shopLocalName() {
+        return orElse("SHOP_LOCAL_NAME", "Sandbox Shopper");
+    }
+
+    public String missingShopCredentialsMessage() {
+        StringBuilder missing = new StringBuilder();
+        for (String key : List.of(SHOP_USER_EMAIL, SHOP_USER_PASSWORD)) {
+            if (!isRealSecret(find(key))) {
+                missing.append(missing.length() == 0 ? "" : ", ").append(key);
+            }
+        }
+        return "Storefront shopper credentials are not configured (" + missing + "). "
+                + "This scenario is skipped, not failed. Export " + SHOP_USER_EMAIL + " and "
+                + SHOP_USER_PASSWORD + " in your shell to run it -- they are never read from "
+                + "a committed file.";
     }
 
     /**

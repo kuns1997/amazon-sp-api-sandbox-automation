@@ -151,11 +151,14 @@ api-only = offline minus the browser scenarios'''
  * about what "offline" means.
  */
 String tagExpressionFor(String suite) {
+    // @shop is excluded from every option. Those scenarios drive a live storefront with
+    // a real shopper account: their result depends on a third party's markup and on
+    // credentials no build agent should hold, so they are run by hand or not at all.
     switch (suite) {
-        case 'all':      return 'not @wip'
+        case 'all':      return 'not @wip and not @shop'
         case 'ui-only':  return '@ui'
-        case 'api-only': return 'not @sandbox and not @ui'
-        default:         return 'not @sandbox'
+        case 'api-only': return 'not @sandbox and not @ui and not @shop'
+        default:         return 'not @sandbox and not @shop'
     }
 }
 

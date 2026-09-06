@@ -1,5 +1,6 @@
 package com.portfolio.spapi.ui;
 
+import com.portfolio.spapi.config.ConfigManager;
 import com.portfolio.spapi.support.Fixtures;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -61,6 +62,24 @@ public class LocalUiServer {
     /** When true, the orders endpoint serves a well formed but empty page. */
     private volatile boolean ordersEmpty;
 
+    /** Card prefix the toy gateway always declines, so that path is reachable. */
+    public static final String DECLINED_CARD_PREFIX = "4000";
+
+    /** Well-known test card the gateway accepts. Not a real card number. */
+    public static final String TEST_CARD = "4111111111111111";
+
+    /**
+     * Orders placed through the storefront, newest last.
+     *
+     * <p>Held so {@code GET /orders/v0/orders} can serve them back. Concurrent because
+     * the page's fetch and the test thread's API call run on different threads.
+     */
+    private final java.util.List<String> placedOrders =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private final java.util.concurrent.atomic.AtomicInteger orderSequence =
+            new java.util.concurrent.atomic.AtomicInteger();
+
     /** Starts on an OS-assigned port and returns the dashboard's base URL. */
     public String start() {
         if (server != null) {
@@ -75,6 +94,12 @@ public class LocalUiServer {
         server.createContext("/", this::serveDashboard);
         server.createContext("/orders/v0/orders", this::serveOrders);
         server.createContext("/fba/inventory/v1/summaries", this::serveInventory);
+
+        // Storefront: the purchase journey, and the small API behind it.
+        server.createContext("/shop", this::serveStorefront);
+        server.createContext("/shop/api/login", this::serveLogin);
+        server.createContext("/shop/api/products", this::serveProducts);
+        server.createContext("/shop/api/orders", this::servePlaceOrder);
 
         // A small pool rather than the default single caller thread: the page issues
         // its fetch while the browser is still loading assets, and a serialised
@@ -104,6 +129,10 @@ public class LocalUiServer {
             requestThreads = null;
         }
         ordersEmpty = false;
+        // Orders are per-scenario. Leaving them would let one scenario's purchase
+        // satisfy the next one's assertion, which is a pass for the wrong reason.
+        placedOrders.clear();
+        orderSequence.set(0);
     }
 
     public boolean isRunning() {
@@ -143,12 +172,139 @@ public class LocalUiServer {
             respond(exchange, 429, JSON, THROTTLED_BODY);
             return;
         }
+        // Orders placed through the storefront take precedence over the canned page.
+        // This is what closes the loop: the browser places an order, and the same
+        // scenario then reads it back through the Orders API.
+        if (!placedOrders.isEmpty()) {
+            respond(exchange, 200, JSON, placedOrdersEnvelope());
+            return;
+        }
+
         String fixture = ordersEmpty ? "orders-empty-page.json" : "orders-final-page.json";
         respond(exchange, 200, JSON, Fixtures.load(fixture));
     }
 
+    /** The placed orders, in SP-API's own envelope so the committed schema validates it. */
+    private String placedOrdersEnvelope() {
+        StringBuilder orders = new StringBuilder();
+        for (String id : placedOrders) {
+            if (orders.length() > 0) {
+                orders.append(',');
+            }
+            orders.append("{\"AmazonOrderId\":\"").append(id).append("\",")
+                    .append("\"PurchaseDate\":\"2026-09-06T00:00:00Z\",")
+                    .append("\"LastUpdateDate\":\"2026-09-06T00:00:00Z\",")
+                    .append("\"OrderStatus\":\"Unshipped\",")
+                    .append("\"FulfillmentChannel\":\"MFN\",")
+                    .append("\"OrderTotal\":{\"CurrencyCode\":\"USD\",\"Amount\":\"0.00\"},")
+                    .append("\"NumberOfItemsShipped\":0,")
+                    .append("\"NumberOfItemsUnshipped\":1,")
+                    .append("\"MarketplaceId\":\"")
+                    .append(ConfigManager.get().marketplaceId()).append("\"}");
+        }
+        return "{\"payload\":{\"Orders\":[" + orders + "],"
+                + "\"CreatedBefore\":\"2026-09-07T00:00:00Z\"}}";
+    }
+
     private void serveInventory(HttpExchange exchange) throws IOException {
         respond(exchange, 200, JSON, Fixtures.load("inventory-summaries.json"));
+    }
+
+    // ---- Storefront -------------------------------------------------------
+
+    private void serveStorefront(HttpExchange exchange) throws IOException {
+        respond(exchange, 200, HTML, readClasspath("ui/storefront.html"));
+    }
+
+    /**
+     * Checks the shopper's credentials against the configured seeded user.
+     *
+     * <p>Compares against configuration rather than accepting anything, so that the
+     * "wrong password is refused" scenario has something real to fail against. A login
+     * form that accepts every input makes its happy-path test meaningless.
+     */
+    private void serveLogin(HttpExchange exchange) throws IOException {
+        ConfigManager config = ConfigManager.get();
+        String body = readBody(exchange);
+
+        String email = jsonString(body, "email");
+        String password = jsonString(body, "password");
+
+        if (config.shopLocalEmail().equals(email) && config.shopLocalPassword().equals(password)) {
+            respond(exchange, 200, JSON,
+                    "{\"name\":\"" + config.shopLocalName() + "\",\"token\":\"STUB-SESSION\"}");
+        } else {
+            respond(exchange, 401, JSON,
+                    "{\"errors\":[{\"code\":\"Unauthorized\","
+                            + "\"message\":\"Email or password is incorrect.\",\"details\":\"\"}]}");
+        }
+    }
+
+    private void serveProducts(HttpExchange exchange) throws IOException {
+        respond(exchange, 200, JSON, Fixtures.load("storefront-products.json"));
+    }
+
+    /**
+     * Records a placed order and returns its id.
+     *
+     * <p>The order is kept so {@code GET /orders/v0/orders} can serve it afterwards.
+     * That is what lets one scenario place an order through the browser and then assert
+     * through the API that it exists — a confirmation page proves the UI rendered, and
+     * only the API call proves the order is real.
+     */
+    private void servePlaceOrder(HttpExchange exchange) throws IOException {
+        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            respond(exchange, 405, JSON,
+                    "{\"errors\":[{\"code\":\"MethodNotAllowed\","
+                            + "\"message\":\"Use POST to place an order.\",\"details\":\"\"}]}");
+            return;
+        }
+
+        String body = readBody(exchange);
+        String card = jsonString(body, "card");
+
+        // A deliberately trivial gateway: it exists so the "payment declined" path is
+        // reachable, not to model a real one.
+        if (card != null && card.startsWith(DECLINED_CARD_PREFIX)) {
+            respond(exchange, 402, JSON,
+                    "{\"errors\":[{\"code\":\"PaymentDeclined\","
+                            + "\"message\":\"The card was declined.\",\"details\":\"\"}]}");
+            return;
+        }
+
+        String orderId = String.format("SANDBOX-ORDER-%04d", orderSequence.incrementAndGet());
+        placedOrders.add(orderId);
+
+        respond(exchange, 201, JSON,
+                "{\"AmazonOrderId\":\"" + orderId + "\",\"OrderStatus\":\"Unshipped\","
+                        + "\"CurrencyCode\":\"USD\"}");
+    }
+
+    /** Order ids placed through the storefront during this scenario. */
+    public java.util.List<String> placedOrders() {
+        return java.util.List.copyOf(placedOrders);
+    }
+
+    // ---- Plumbing ---------------------------------------------------------
+
+    private static String readBody(HttpExchange exchange) throws IOException {
+        try (InputStream in = exchange.getRequestBody()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * Pulls one string field out of a flat or one-level-nested JSON body.
+     *
+     * <p>A regex rather than a parser because the bodies this server receives are its
+     * own page's, and they are three fields deep. Reaching for Jackson here would add a
+     * dependency edge from the UI fixture server to the JSON layer for no benefit.
+     */
+    private static String jsonString(String json, String field) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\"" + java.util.regex.Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]*)\"")
+                .matcher(json == null ? "" : json);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     // ---- Plumbing ---------------------------------------------------------
