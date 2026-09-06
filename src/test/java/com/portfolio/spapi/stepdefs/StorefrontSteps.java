@@ -74,7 +74,9 @@ public class StorefrontSteps {
     public void theCustomerIsSignedIn() {
         theCustomerOpensTheStorefront();
         theCustomerSignsInWithValidCredentials();
-        assertThat("Sign-in did not take effect", shop().isSignedIn(), is(true));
+        // Waits rather than checks: sign-in is a fetch, so the session is not visible
+        // the instant the click returns.
+        shop().waitUntilSignedIn();
     }
 
     @Given("the customer has {string} in their basket")

@@ -58,11 +58,32 @@ public class StorefrontShopPage extends BasePage {
         return textOf("login-error");
     }
 
-    /** The header greeting, which is how a signed-in session is visible. */
-    public Optional<String> greeting() {
-        return isVisible("greeting") ? Optional.of(textOf("greeting")) : Optional.empty();
+    /**
+     * Waits for the session to be established.
+     *
+     * <p>Sign-in is a fetch, so the greeting and the catalogue both appear after the
+     * click returns. Asserting immediately reads the page mid-flight — which passes on a
+     * slow machine, where the assertion happens to run late, and fails on a fast CI
+     * runner. That asymmetry is worth stating because it is the wrong way round from
+     * what people expect, and it is why this waits rather than checks.
+     */
+    public void waitUntilSignedIn() {
+        waitForVisible("greeting");
     }
 
+    /** The header greeting. Waits, so callers on the happy path need not. */
+    public Optional<String> greeting() {
+        waitUntilSignedIn();
+        return Optional.of(textOf("greeting"));
+    }
+
+    /**
+     * Whether a session exists <em>right now</em>, without waiting.
+     *
+     * <p>Deliberately non-waiting, unlike {@link #greeting()}. This is what the
+     * rejected-password scenario asserts is false, and a waiting version there would
+     * spend the full element timeout proving a negative on every run.
+     */
     public boolean isSignedIn() {
         return isVisible("greeting");
     }
@@ -73,12 +94,26 @@ public class StorefrontShopPage extends BasePage {
         return isVisible("catalog-view");
     }
 
-    public int productCount() {
+    /**
+     * Waits for the shelf to be stocked, not merely for the panel to be on screen.
+     *
+     * <p>The catalogue section becomes visible before its fetch resolves, so
+     * {@code catalog-view} being displayed says nothing about whether there are products
+     * in it. Waiting on the panel and then reading zero cards is the exact race that
+     * turned six scenarios red on CI while passing locally.
+     */
+    private void waitForCatalogue() {
         waitForVisible("catalog-view");
+        waitForAtLeast("product-card", 1);
+    }
+
+    public int productCount() {
+        waitForCatalogue();
         return findAll("product-card").size();
     }
 
     public List<String> productTitles() {
+        waitForCatalogue();
         return findAll("product-title").stream().map(e -> e.getText().trim()).toList();
     }
 
@@ -90,6 +125,7 @@ public class StorefrontShopPage extends BasePage {
      * feature file brittle against a price or capacity change in the fixture.
      */
     public void addToBasket(String fragment) {
+        waitForCatalogue();
         String wanted = fragment.toLowerCase(java.util.Locale.ROOT);
 
         for (WebElement card : findAll("product-card")) {
