@@ -33,7 +33,7 @@ Credentials live in environment variables only. `.env` is gitignored; `.env.exam
 | JSON | Jackson 2.16.2 |
 | Schema validation | `io.rest-assured:json-schema-validator` |
 | Failure injection | WireMock 3.5.4 |
-| CI | GitHub Actions |
+| CI | GitHub Actions, and a Jenkins pipeline (`Jenkinsfile`) |
 
 ---
 
@@ -253,6 +253,85 @@ Allure results are uploaded as a build artifact from both jobs; Cucumber reports
 
 Configure these repository secrets to enable the live job:
 `SP_API_LWA_CLIENT_ID`, `SP_API_LWA_CLIENT_SECRET`, `SP_API_LWA_REFRESH_TOKEN`.
+
+---
+
+## Running in Jenkins
+
+`Jenkinsfile` at the repo root defines a declarative pipeline that mirrors the GitHub
+Actions workflow: same tag split, same "offline always runs, live needs credentials"
+rule. Two CI systems that disagree about what a green build means are worse than one.
+
+### One-time Jenkins setup
+
+**1. Plugins** — *Manage Jenkins → Plugins → Available*:
+
+| Plugin | Why |
+|---|---|
+| **Allure** | Publishes the report. Without it the `allure` step fails the build. |
+| Pipeline | Usually preinstalled |
+| Git | Usually preinstalled |
+
+**2. Tools** — *Manage Jenkins → Tools*. The pipeline references these **by name**, so
+the names must match or be changed in the `environment` block:
+
+| Type | Name to use | Notes |
+|---|---|---|
+| JDK | `jdk17` | Install automatically, or point at a local JDK 17+ |
+| Allure Commandline | `allure` | *Allure Commandline installations* → Add → install automatically, version 2.25.0 |
+
+**3. Chrome** — the `@ui` scenarios drive real Chrome. Install it on whichever node runs
+the job. There is no driver to install: Selenium Manager resolves a matching
+chromedriver itself.
+
+**4. Credentials** (optional, only for the `all` suite) — *Manage Jenkins → Credentials*,
+add three **Secret text** entries with these exact IDs:
+
+```
+sp-api-lwa-client-id
+sp-api-lwa-client-secret
+sp-api-lwa-refresh-token
+```
+
+They are bound as environment variables at run time and never appear in the console log
+or as build parameters.
+
+### Creating the job
+
+*New Item → Pipeline* → under **Pipeline**, choose *Pipeline script from SCM*, set SCM to
+Git, point it at this repository, and set **Script Path** to `Jenkinsfile`.
+
+### Running it
+
+The job takes two parameters:
+
+| Parameter | Meaning |
+|---|---|
+| `SUITE` | `offline` (default — unit + `@wiremock` + `@ui`, no credentials), `all` (adds `@sandbox`), `ui-only`, `api-only` |
+| `HEADLESS` | Leave ticked. A Jenkins agent normally has no display, so unticking it makes every `@ui` scenario fail with `SessionNotCreatedException`. |
+
+### The Allure report
+
+Published automatically on every build, pass or fail, from `target/allure-results`. A
+link appears in the build sidebar and on the job page, with trend graphs across builds
+once you have more than one.
+
+Ordering in the `post` block is deliberate: JUnit results are recorded **before** the
+Allure step, so a misconfigured Allure tool costs you the report but not the test
+results. Failed `@ui` scenarios carry a screenshot and the rendered DOM as attachments;
+the Cucumber HTML report is archived as a build artifact alongside.
+
+### If the build fails before any test runs
+
+Almost always a missing tool rather than a broken test:
+
+- `./mvnw: Permission denied` (exit 126) — the wrapper lost its executable bit. Fix with
+  `git update-index --chmod=+x mvnw`.
+- `No such DSL method 'allure'` — the Allure **plugin** is not installed.
+- `No tool named allure found` — the plugin is installed but the **Allure Commandline**
+  tool is not configured, or is named something else.
+- Every `@ui` scenario fails with `SessionNotCreatedException` — no Chrome on the agent,
+  or `HEADLESS` was unticked.
 
 ---
 
