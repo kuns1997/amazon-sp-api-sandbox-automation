@@ -8,7 +8,8 @@
 // Prerequisites on the Jenkins controller or agent -- see README, "Running in Jenkins":
 //   - JDK 17 or newer, configured under Manage Jenkins > Tools as a JDK named by JDK_TOOL
 //   - Google Chrome installed, for the @ui scenarios
-//   - Allure plugin installed, and an Allure Commandline tool named by ALLURE_TOOL
+//   - Plugins: Allure, Timestamper (timestamps()), Workspace Cleanup (cleanWs())
+//   - An Allure Commandline tool named by ALLURE_TOOL
 //   - Maven is NOT required; the committed wrapper bootstraps it
 
 pipeline {
@@ -158,9 +159,17 @@ String tagExpressionFor(String suite) {
     }
 }
 
-/** Runs the wrapper, picking the right script for the agent's OS. */
+/**
+ * Runs the wrapper, picking the right script for the agent's OS.
+ *
+ * The JDK path is resolved into a local before it is interpolated. A GString cannot
+ * contain a command-chain call, so "${tool env.JDK_TOOL}" fails to parse -- and it
+ * fails at pipeline-load time with a Groovy error that says nothing about tools.
+ */
 void runMaven(String tags) {
-    withEnv(["JAVA_HOME=${tool env.JDK_TOOL}", "PATH+JDK=${tool env.JDK_TOOL}/bin"]) {
+    String javaHome = tool(name: env.JDK_TOOL, type: 'jdk')
+
+    withEnv(["JAVA_HOME=${javaHome}", "PATH+JDK=${javaHome}/bin"]) {
         if (isUnix()) {
             sh "./mvnw -B clean test -Dcucumber.filter.tags='${tags}'"
         } else {

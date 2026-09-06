@@ -269,8 +269,14 @@ rule. Two CI systems that disagree about what a green build means are worse than
 | Plugin | Why |
 |---|---|
 | **Allure** | Publishes the report. Without it the `allure` step fails the build. |
+| **Timestamper** | The pipeline's `timestamps()` option. Missing it fails the build at load time, before any stage runs. |
+| **Workspace Cleanup** | The pipeline's `cleanWs()` step. |
 | Pipeline | Usually preinstalled |
 | Git | Usually preinstalled |
+
+The middle two are easy to overlook because the failure they produce — a Groovy error
+about an unknown method, before a single stage starts — reads like a broken `Jenkinsfile`
+rather than a missing plugin.
 
 **2. Tools** — *Manage Jenkins → Tools*. The pipeline references these **by name**, so
 the names must match or be changed in the `environment` block:
@@ -327,7 +333,8 @@ Almost always a missing tool rather than a broken test:
 
 - `./mvnw: Permission denied` (exit 126) — the wrapper lost its executable bit. Fix with
   `git update-index --chmod=+x mvnw`.
-- `No such DSL method 'allure'` — the Allure **plugin** is not installed.
+- `No such DSL method 'allure'` / `'timestamps'` / `'cleanWs'` — the matching **plugin**
+  is not installed. These fail at pipeline-load time, so no stage appears in the build.
 - `No tool named allure found` — the plugin is installed but the **Allure Commandline**
   tool is not configured, or is named something else.
 - Every `@ui` scenario fails with `SessionNotCreatedException` — no Chrome on the agent,
