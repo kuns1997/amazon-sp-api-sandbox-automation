@@ -48,14 +48,16 @@
             @wiremock  hermetic, against a local stub of SP-API
             @ui        hermetic, drives Chrome against the local dashboard
             @shop      drives a LIVE storefront with real shopper credentials
+            @external  drives saucedemo.com, a third party's deployed site
 
-          @shop is excluded from the default run rather than merely skipping. Those
-          scenarios depend on a third party's markup and a live authenticated session,
-          so they are the one part of this suite whose red says nothing about this
-          code. Run them deliberately:
+          @shop and @external are excluded from the default run rather than merely
+          skipping. Both depend on markup this repository does not control, so they are
+          the one part of the suite whose red can mean "someone else redeployed" rather
+          than "this code is wrong". Run them deliberately:
+            ./mvnw test -Dcucumber.filter.tags="@external"
             ./mvnw test -Dcucumber.filter.tags="@shop" -DSP_API_UI_HEADLESS=false
         -->
-        <cucumber.filter.tags>not @wip and not @shop</cucumber.filter.tags>
+        <cucumber.filter.tags>not @wip and not @shop and not @external</cucumber.filter.tags>
     </properties>
 
     <dependencyManagement>

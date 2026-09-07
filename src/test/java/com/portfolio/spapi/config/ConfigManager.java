@@ -316,6 +316,33 @@ public final class ConfigManager {
         return orElse("SHOP_LOCAL_NAME", "Sandbox Shopper");
     }
 
+    // ---- saucedemo.com (@external) -----------------------------------------
+    //
+    // Sauce Labs publishes these credentials on the login page itself: the site exists
+    // to be automated. They are safe to commit precisely because they are already
+    // public, which is the opposite of every other credential in this file.
+
+    public String sauceBaseUrl() {
+        return orElse("SAUCE_BASE_URL", "https://www.saucedemo.com");
+    }
+
+    public String sauceUser() {
+        return orElse("SAUCE_USER", "standard_user");
+    }
+
+    public String saucePassword() {
+        return orElse("SAUCE_PASSWORD", "secret_sauce");
+    }
+
+    /** A user the site refuses on purpose, so the rejection path has a subject. */
+    public String sauceLockedUser() {
+        return orElse("SAUCE_LOCKED_USER", "locked_out_user");
+    }
+
+    public String sauceProduct() {
+        return orElse("SAUCE_PRODUCT", "Sauce Labs Backpack");
+    }
+
     public String missingShopCredentialsMessage() {
         StringBuilder missing = new StringBuilder();
         for (String key : List.of(SHOP_USER_EMAIL, SHOP_USER_PASSWORD)) {

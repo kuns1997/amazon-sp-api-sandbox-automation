@@ -19,12 +19,14 @@ pipeline {
     parameters {
         choice(
             name: 'SUITE',
-            choices: ['offline', 'all', 'ui-only', 'api-only'],
+            choices: ['offline', 'all', 'ui-only', 'api-only', 'external'],
             description: '''Which scenarios to run.
 offline  = everything that needs no Amazon credentials (unit + @wiremock + @ui)
 all      = adds @sandbox, which needs credentials and will SKIP without them
 ui-only  = @ui browser scenarios only
-api-only = offline minus the browser scenarios'''
+api-only = offline minus the browser scenarios
+external = saucedemo.com only. Needs outbound internet from the agent, and can fail
+           because Sauce Labs changed their site rather than because this code broke.'''
         )
         booleanParam(
             name: 'HEADLESS',
@@ -151,14 +153,17 @@ api-only = offline minus the browser scenarios'''
  * about what "offline" means.
  */
 String tagExpressionFor(String suite) {
-    // @shop is excluded from every option. Those scenarios drive a live storefront with
-    // a real shopper account: their result depends on a third party's markup and on
-    // credentials no build agent should hold, so they are run by hand or not at all.
+    // @shop and @external are excluded from every option except the one that names
+    // them. Both drive sites this repository does not control, so their red can mean
+    // someone else redeployed -- which is not a reason to fail a build.
+    String offSite = 'not @shop and not @external'
+
     switch (suite) {
-        case 'all':      return 'not @wip and not @shop'
+        case 'all':      return "not @wip and ${offSite}"
         case 'ui-only':  return '@ui'
-        case 'api-only': return 'not @sandbox and not @ui and not @shop'
-        default:         return 'not @sandbox and not @shop'
+        case 'external': return '@external'
+        case 'api-only': return "not @sandbox and not @ui and ${offSite}"
+        default:         return "not @sandbox and ${offSite}"
     }
 }
 

@@ -91,11 +91,23 @@ To watch the browser scenarios rather than run them headless:
 
 Every scenario declares **one execution-environment tag**, and `FeatureFileTest` fails the build if any scenario does not. An untagged scenario neither skips cleanly without credentials nor gets a stub, so on a fresh clone it fails with a configuration error that reads exactly like a genuine regression.
 
-| Tag | Meaning |
-|---|---|
-| `@sandbox` | Talks to the real SP-API sandbox. **Skips**, not fails, without credentials |
-| `@wiremock` | Hermetic, against a local WireMock stub of SP-API |
-| `@ui` | Hermetic, drives Chrome against the local dashboard on loopback |
+| Tag | Meaning | In CI? |
+|---|---|---|
+| `@sandbox` | Talks to the real SP-API sandbox. **Skips**, not fails, without credentials | yes |
+| `@wiremock` | Hermetic, against a local WireMock stub of SP-API | yes |
+| `@ui` | Hermetic, drives Chrome against the local dashboard and storefront on loopback | yes |
+| `@shop` | Drives **live Amazon** with real shopper credentials. Skips without them | **no** |
+| `@external` | Drives **saucedemo.com**, a third party's deployed site | **no** |
+
+`@shop` and `@external` are excluded from CI and from the default `./mvnw test`, because
+both depend on markup this repository does not control. Their red can mean "someone else
+redeployed" rather than "this code is wrong", and a merge gate that fires on that teaches
+people to ignore it. Run them deliberately:
+
+```bash
+./mvnw test -Dcucumber.filter.tags="@external"
+./mvnw test -Dcucumber.filter.tags="@shop" -DSP_API_UI_HEADLESS=false
+```
 
 Area tags, used for filtering:
 
@@ -108,6 +120,7 @@ Area tags, used for filtering:
 | `@shipments` | Fulfilment-status validation |
 | `@rate_limit` | `x-amzn-RateLimit-Limit` handling and 429 classification |
 | `@retry` | Exponential backoff, retry-after precedence, attempt exhaustion |
+| `@checkout` | The storefront purchase journey, ending in a placed order |
 | `@negative` | Invalid / missing / expired credentials, bad params, error-body shape |
 | `@boundary` | Empty result sets and other edge cases |
 | `@wip` | Excluded from the default run — and `FeatureFileTest` fails if any scenario carries it |
@@ -208,6 +221,9 @@ Two consequences worth knowing before you read the tests:
 | 7 | Rate-limit response handling | `rate_limit.feature` | `@rate_limit` |
 | 8 | Retry with exponential backoff | `retry_backoff.feature` | `@retry` |
 | 9 | Browser coverage of the operator view | `seller_dashboard.feature` | `@ui` |
+| 9a | Purchase journey ending in a placed order, API-verified | `storefront_purchase.feature` | `@ui @checkout` |
+| 9b | Purchase journey against a live third-party site | `saucedemo_checkout.feature` | `@external` |
+| 9c | Purchase journey against live Amazon, stopping at review | `shopper_purchase_journey.feature` | `@shop` |
 | 10 | JSON schema validation | `SchemaValidator` + `schemas/` | all |
 | 11 | Error-response validation | `ErrorSteps` + `sp-api-error.schema.json` | `@negative` |
 

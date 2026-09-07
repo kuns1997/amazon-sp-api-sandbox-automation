@@ -56,10 +56,12 @@ class FeatureFileTest {
      *   <li>{@code @ui} — hermetic, drives a browser against the local dashboard.</li>
      *   <li>{@code @shop} — drives a live storefront with real credentials; skips
      *       without them, and is excluded from CI and the default run.</li>
+     *   <li>{@code @external} — drives a third party's deployed site; excluded from CI
+     *       and the default run, because its red can mean "they redeployed".</li>
      * </ul>
      */
     private static final Set<String> EXECUTION_TAGS =
-            Set.of("@sandbox", "@wiremock", "@ui", "@shop");
+            Set.of("@sandbox", "@wiremock", "@ui", "@shop", "@external");
 
     // ---- The checks -------------------------------------------------------
 

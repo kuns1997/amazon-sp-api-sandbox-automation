@@ -1,6 +1,7 @@
 package com.portfolio.spapi.ui;
 
 import com.portfolio.spapi.config.ConfigManager;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
@@ -24,17 +25,18 @@ import java.util.Optional;
  * assertions take milliseconds. A suite slow enough that people stop running it before
  * pushing has a worse defect than the isolation risk it avoided.
  *
- * <p>The isolation is bought back explicitly instead. {@link #resetState()} deletes
- * cookies and returns the browser to a blank page, and every scenario navigates to the
- * dashboard fresh rather than inheriting whatever the last one left on screen.
+ * <p>The isolation is bought back explicitly instead. {@link #resetState()} clears
+ * cookies and both web storages, then returns the browser to a blank page, so every
+ * scenario starts from a known state rather than inheriting whatever the last one left
+ * behind.
  *
- * <p>What that does <em>not</em> clear is {@code localStorage} and
- * {@code sessionStorage}, and the omission is deliberate rather than overlooked: the
- * dashboard writes neither, and clearing them would mean navigating to the origin
- * first — which is exactly the state this method exists to leave behind. The moment the
- * dashboard grows a login, a server-side session or any persisted client state, sharing
- * the driver stops being safe and this decision has to be revisited rather than patched
- * around with more clearing.
+ * <p>Web storage was originally left alone, on the reasoning that the local dashboard
+ * writes none. That reasoning did not survive contact with saucedemo.com, which keeps
+ * its cart in {@code localStorage}: the first scenario added a product, and every later
+ * one then found a "Remove" button where it expected "Add to cart". The failure looked
+ * like a broken selector and was actually shared state — which is the characteristic
+ * way this class of bug presents, and the reason the clearing is now unconditional
+ * rather than justified per site.
  *
  * <h2>Headless by default</h2>
  * CI has no display, so headless is the default rather than an opt-in someone has to
@@ -124,9 +126,10 @@ public class BrowserSession {
     /**
      * Drops what a previous scenario could have left behind.
      *
-     * <p>Deletes cookies and parks the browser on {@code about:blank}, so the next
-     * scenario starts from a known screen rather than the last one's final state. See
-     * the class comment for what this deliberately does not clear.
+     * <p>Order matters. Web storage is origin-scoped, so it has to be cleared
+     * <em>while the previous page is still loaded</em> — once the driver is on
+     * {@code about:blank} there is no origin to clear and the call throws. So: clear
+     * storage, then cookies, then navigate away.
      */
     public void resetState() {
         WebDriver current = sharedDriver;
@@ -134,6 +137,7 @@ public class BrowserSession {
             return;
         }
         try {
+            clearWebStorage(current);
             current.manage().deleteAllCookies();
             current.get("about:blank");
         } catch (RuntimeException resetFailed) {
@@ -189,6 +193,35 @@ public class BrowserSession {
     }
 
     // ---- Internals --------------------------------------------------------
+
+    /**
+     * Empties {@code localStorage} and {@code sessionStorage} for the current origin.
+     *
+     * <p>Skipped on {@code about:blank} and on a data URL, where there is no origin and
+     * the call would throw. Failures are swallowed for the same reason the screenshot
+     * helper swallows its own: this runs during setup, and a reset that throws replaces
+     * the real failure with a confusing one about the reset.
+     */
+    private static void clearWebStorage(WebDriver driver) {
+        if (!(driver instanceof JavascriptExecutor js)) {
+            return;
+        }
+        String url;
+        try {
+            url = driver.getCurrentUrl();
+        } catch (RuntimeException unavailable) {
+            return;
+        }
+        if (url == null || !url.startsWith("http")) {
+            return;
+        }
+        try {
+            js.executeScript("window.localStorage.clear(); window.sessionStorage.clear();");
+        } catch (RuntimeException storageUnavailable) {
+            // Some pages block storage access. Cookies and the navigation below still
+            // run, so the reset degrades rather than failing the scenario.
+        }
+    }
 
     private static WebDriver newDriver() {
         ChromeOptions options = new ChromeOptions();
