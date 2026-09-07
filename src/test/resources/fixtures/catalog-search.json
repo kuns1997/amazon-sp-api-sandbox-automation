@@ -1,0 +1,91 @@
+{
+  "numberOfResults": 1,
+  "pagination": {},
+  "refinements": {
+    "brands": [
+      {
+        "numberOfResults": 1,
+        "brandName": "Samsung"
+      }
+    ],
+    "classifications": [
+      {
+        "numberOfResults": 1,
+        "displayName": "Televisions",
+        "classificationId": "6459737011"
+      }
+    ]
+  },
+  "items": [
+    {
+      "asin": "B07N4M94X4",
+      "attributes": {
+        "brand": [
+          {
+            "value": "Samsung",
+            "marketplace_id": "ATVPDKIKX0DER"
+          }
+        ],
+        "item_name": [
+          {
+            "value": "Samsung 43-inch Class 4K UHD Smart TV",
+            "marketplace_id": "ATVPDKIKX0DER"
+          }
+        ]
+      },
+      "identifiers": [
+        {
+          "marketplaceId": "ATVPDKIKX0DER",
+          "identifiers": [
+            {
+              "identifierType": "EAN",
+              "identifier": "8806094795486"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "marketplaceId": "ATVPDKIKX0DER",
+          "images": [
+            {
+              "variant": "MAIN",
+              "link": "https://m.media-amazon.com/images/I/placeholder.jpg",
+              "height": 500,
+              "width": 500
+            }
+          ]
+        }
+      ],
+      "productTypes": [
+        {
+          "marketplaceId": "ATVPDKIKX0DER",
+          "productType": "TELEVISION"
+        }
+      ],
+      "salesRanks": [
+        {
+          "marketplaceId": "ATVPDKIKX0DER",
+          "classificationRanks": [
+            {
+              "classificationId": "6459737011",
+              "title": "Televisions",
+              "link": "https://www.amazon.com/gp/bestsellers/placeholder",
+              "rank": 1842
+            }
+          ]
+        }
+      ],
+      "summaries": [
+        {
+          "marketplaceId": "ATVPDKIKX0DER",
+          "brand": "Samsung",
+          "itemName": "Samsung 43-inch Class 4K UHD Smart TV",
+          "manufacturer": "Samsung",
+          "modelNumber": "UN43TU7000FXZA",
+          "itemClassification": "BASE_PRODUCT"
+        }
+      ]
+    }
+  ]
+}

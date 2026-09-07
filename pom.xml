@@ -32,17 +32,32 @@
         <jackson.version>2.16.2</jackson.version>
         <wiremock.version>3.5.4</wiremock.version>
         <hamcrest.version>2.2</hamcrest.version>
+        <selenium.version>4.25.0</selenium.version>
 
         <surefire.plugin.version>3.2.5</surefire.plugin.version>
         <allure.plugin.version>2.12.0</allure.plugin.version>
 
         <!--
           Default tag filter. Override on the command line, e.g.
-            ./mvnw test -Dcucumber.filter.tags="@orders and not @live"
-          @live marks scenarios that need real LWA credentials; they self-skip
-          when credentials are absent, so the default run stays green offline.
+            ./mvnw test -Dcucumber.filter.tags="@orders and not @sandbox"
+
+          Every scenario declares its execution environment, and FeatureFileTest
+          fails the build if one does not:
+            @sandbox   needs real LWA credentials; self-skips without them, so the
+                       default run stays green on a fresh clone
+            @wiremock  hermetic, against a local stub of SP-API
+            @ui        hermetic, drives Chrome against the local dashboard
+            @shop      drives a LIVE storefront with real shopper credentials
+            @external  drives saucedemo.com, a third party's deployed site
+
+          @shop and @external are excluded from the default run rather than merely
+          skipping. Both depend on markup this repository does not control, so they are
+          the one part of the suite whose red can mean "someone else redeployed" rather
+          than "this code is wrong". Run them deliberately:
+            ./mvnw test -Dcucumber.filter.tags="@external"
+            ./mvnw test -Dcucumber.filter.tags="@shop" -DSP_API_UI_HEADLESS=false
         -->
-        <cucumber.filter.tags>not @wip</cucumber.filter.tags>
+        <cucumber.filter.tags>not @wip and not @shop and not @external</cucumber.filter.tags>
     </properties>
 
     <dependencyManagement>
@@ -147,6 +162,22 @@
             <groupId>org.wiremock</groupId>
             <artifactId>wiremock-standalone</artifactId>
             <version>${wiremock.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- ============ Browser automation ============ -->
+        <!--
+          Drives the local Seller Dashboard (src/test/resources/ui/), which renders the
+          same committed fixtures the API scenarios assert against. See
+          ui/LocalUiServer for why the UI is local rather than Seller Central.
+
+          No driver-manager dependency: Selenium 4.6+ ships Selenium Manager, which
+          resolves a matching chromedriver itself.
+        -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>${selenium.version}</version>
             <scope>test</scope>
         </dependency>
 
